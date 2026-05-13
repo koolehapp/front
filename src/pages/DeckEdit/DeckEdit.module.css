@@ -1,0 +1,160 @@
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2400;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modalContent {
+  width: min(760px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: var(--duo-bg);
+  border: 2px solid var(--duo-gray);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.28);
+  scrollbar-width: none;
+  /* scrollbar height */
+  scroll-behavior: smooth;
+  scrollbar-color: var(--duo-gray) var(--duo-bg);
+}
+
+/* زیباتر کردن اسکرول بار فقط دسکتاپ */
+@media (min-width: 641px) {
+  .modalContent::-webkit-scrollbar {
+    width: 8px;
+    background: var(--duo-bg);
+    border-radius: 8px;
+  }
+  .modalContent::-webkit-scrollbar-thumb {
+    background: var(--duo-gray);
+    border-radius: 8px;
+    border: 2px solid var(--duo-bg);
+  }
+  .modalContent::-webkit-scrollbar-thumb:hover {
+    background: #bdbdbd;
+  }
+  .modalContent::-webkit-scrollbar-corner {
+    background: var(--duo-bg);
+  }
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  gap: 12px;
+}
+
+.title {
+  color: var(--duo-text);
+  margin: 0;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.closeBtn {
+  border: 1px solid var(--duo-gray);
+  background: transparent;
+  color: var(--duo-text);
+  border-radius: 10px;
+  width: 34px;
+  height: 34px;
+  cursor: pointer;
+}
+
+.publicToggle {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+  align-items: center;
+}
+
+.addCardSection {
+  background: var(--duo-bg);
+  border: 1px solid var(--duo-gray);
+  padding: 15px;
+  border-radius: 16px;
+  margin: 20px 0;
+}
+
+.sectionTitle {
+  margin-top: 0;
+  margin-bottom: 15px;
+}
+
+.cardList {
+  max-height: 350px;
+  overflow-y: auto;
+  margin-bottom: 20px;
+}
+
+.cardItem {
+  background: var(--duo-bg);
+  border: 1px solid var(--duo-gray);
+  padding: 10px;
+  border-radius: 10px;
+  margin-bottom: 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.cardContent {
+  flex: 1;
+}
+
+.cardFront {
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.cardBack {
+  color: #888;
+  font-size: 0.9rem;
+}
+
+.deleteBtn {
+  padding: 5px 10px;
+  min-width: auto;
+  width: auto;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.emptyCards {
+  text-align: center;
+  color: #ccc;
+  padding: 20px;
+}
+
+.backBtn {
+  margin-top: 10px;
+}
+
+.auto_btn {
+  width: auto;
+}
+
+@media (max-width: 640px) {
+  .modalContent {
+    padding: 14px;
+    border-radius: 16px;
+  }
+
+  .header {
+    align-items: flex-start;
+  }
+}

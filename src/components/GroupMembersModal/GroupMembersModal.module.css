@@ -1,0 +1,152 @@
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+  backdrop-filter: blur(4px);
+}
+
+.modalContent {
+  background: var(--duo-bg);
+  border-radius: 24px;
+  width: 90%;
+  max-width: 400px;
+  max-height: 80vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.3s ease;
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 2px solid var(--duo-gray);
+}
+
+.modalTitleWrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+}
+
+.modalHeader h3 {
+  margin: 0;
+  color: var(--duo-text);
+  font-size: 1.2rem;
+}
+
+.groupMemberCount {
+  color: #888;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.closeBtn {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: var(--duo-text);
+  padding: 0 8px;
+}
+
+.closeBtn:hover {
+  color: var(--duo-red);
+}
+
+.memberList {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.memberItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--duo-bg);
+  border: 1px solid var(--duo-gray);
+  transition: transform 0.2s;
+}
+
+.memberItem:hover {
+  transform: translateX(-1px);
+  border-color: var(--duo-blue);
+}
+
+.memberAvatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: bold;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.memberInfo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.memberName {
+  font-weight: bold;
+  color: var(--duo-text);
+}
+
+.memberUsername {
+  font-size: 0.85rem;
+  color: #888;
+}
+
+.memberRole {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  background: var(--duo-gray);
+  border-radius: 999px;
+  display: inline-block;
+  width: fit-content;
+}
+
+.modalFooter {
+  padding: 16px 24px;
+  border-top: 2px solid var(--duo-gray);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #888;
+}
+
+.leaveGroupBtn {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

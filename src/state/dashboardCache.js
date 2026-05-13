@@ -1,0 +1,61 @@
+let dashboardCache = null;
+
+export const getDashboardCache = () => dashboardCache;
+
+export const setDashboardCache = (nextValue) => {
+  dashboardCache = nextValue
+    ? {
+        decks: Array.isArray(nextValue.decks) ? nextValue.decks : [],
+        assignments: Array.isArray(nextValue.assignments)
+          ? nextValue.assignments
+          : [],
+        groups: Array.isArray(nextValue.groups) ? nextValue.groups : [],
+      }
+    : null;
+};
+
+const mutateDashboardCache = (updater) => {
+  if (!dashboardCache) return;
+  const nextValue = updater(dashboardCache);
+  if (!nextValue) return;
+  setDashboardCache(nextValue);
+};
+
+export const upsertDeckInDashboardCache = (deckPatch) => {
+  mutateDashboardCache((current) => {
+    const code = deckPatch?.code;
+    if (!code) return current;
+
+    const nextDecks = [...current.decks];
+    const index = nextDecks.findIndex((item) => item?.code === code);
+
+    if (index === -1) {
+      nextDecks.unshift(deckPatch);
+    } else {
+      nextDecks[index] = { ...nextDecks[index], ...deckPatch };
+    }
+
+    return { ...current, decks: nextDecks };
+  });
+};
+
+export const removeDeckFromDashboardCache = (code) => {
+  mutateDashboardCache((current) => ({
+    ...current,
+    decks: current.decks.filter((item) => item?.code !== code),
+  }));
+};
+
+export const updateDeckCardCountInDashboardCache = (code, delta) => {
+  mutateDashboardCache((current) => ({
+    ...current,
+    decks: current.decks.map((item) => {
+      if (item?.code !== code) return item;
+      const currentCount = Number(item.card_count) || 0;
+      return {
+        ...item,
+        card_count: Math.max(0, currentCount + delta),
+      };
+    }),
+  }));
+};

@@ -1,0 +1,61 @@
+.card {
+  border: 2px solid var(--duo-gray);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+  background: var(--duo-bg);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.title {
+  margin: 0;
+  color: var(--duo-text);
+  font-size: 1.2rem;
+}
+
+.creator {
+  color: #999;
+  font-size: 0.85rem;
+  margin-top: 4px;
+}
+
+.badge {
+  background: var(--duo-yellow);
+  color: #2b1d00;
+  padding: 4px 8px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.description {
+  margin: 0 0 16px 0;
+  color: #666;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.reviewBtn {
+  width: 100%;
+}
+
+.learn {
+  width: 50%;
+}
+
+.edit_btn {
+  width: 50%;
+}

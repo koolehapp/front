@@ -1,0 +1,116 @@
+.btn {
+  --btn-depth: var(--button-depth);
+  --btn-active-depth: var(--button-active-depth);
+  --btn-press-offset: calc(var(--btn-depth) - var(--btn-active-depth));
+  --btn-shadow-color: var(--duo-green-shadow);
+  --btn-spacing: 8px;
+  padding: 10px;
+  border-radius: 16px;
+  border: 0;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: calc(var(--btn-spacing) + var(--btn-depth));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 1rem;
+  transform: translateY(0);
+  box-shadow: 0 var(--btn-depth) 0 var(--btn-shadow-color);
+  position: relative;
+  
+}
+
+.btn:active {
+  transform: translateY(var(--btn-press-offset));
+  box-shadow: 0 var(--btn-active-depth) 0 var(--btn-shadow-color);
+}
+
+.btn:disabled:not(.loading) {
+  background-color: var(--duo-gray) !important;
+  --btn-shadow-color: var(--duo-gray-shadow);
+  cursor: not-allowed;
+  color: #888 !important;
+  opacity: 0.7;
+}
+
+.btn.loading {
+  transform: translateY(var(--btn-press-offset));
+  box-shadow: 0 var(--btn-active-depth) 0 var(--btn-shadow-color);
+  cursor: wait;
+}
+
+.primary {
+  background: var(--duo-green);
+  --btn-shadow-color: var(--duo-green-shadow);
+  color: white;
+}
+
+.secondary {
+  background: var(--duo-blue);
+  --btn-shadow-color: var(--duo-blue-shadow);
+  color: white;
+}
+
+.danger {
+  background: var(--duo-red);
+  --btn-shadow-color: var(--duo-red-shadow);
+  color: white;
+}
+
+.warning {
+  background: var(--duo-yellow);
+  --btn-shadow-color: var(--duo-yellow-shadow);
+  color: #5b3f00;
+}
+
+.outline {
+  --btn-depth: var(--button-depth-outline);
+  --btn-active-depth: var(--button-active-depth-outline);
+  background: transparent;
+  border: 1px solid var(--duo-gray);
+  border-bottom: 0;
+  --btn-shadow-color: var(--duo-gray-shadow);
+  color: var(--duo-text);
+}
+
+.sm {
+  padding: 9px 16px;
+  font-size: 0.8rem;
+}
+
+.fullWidth {
+  width: 100%;
+}
+
+.halfWidth {
+  width: 50%;
+}
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: currentColor;
+  animation: btn-spin 0.7s linear infinite;
+}
+
+.content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.contentHidden {
+  visibility: hidden;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,0 +1,91 @@
+:root {
+  --duo-green: #3fa005;
+  --duo-green-shadow: #2f7a04;
+  --duo-blue: #1aa0de;
+  --duo-blue-shadow: #1586be;
+  --duo-red: #ff4b4b;
+  --duo-red-shadow: #d30000;
+  --duo-yellow: #f6c400;
+  --duo-yellow-shadow: #d19a00;
+  --duo-gray: #e5e5e5;
+  --duo-gray-shadow: #cecece;
+  --duo-text: #2f2f2f;
+  --duo-body: #f5f5f5;
+  --duo-bg: #ffffff;
+
+  --duo-body-dark: rgb(34, 34, 34);
+  --duo-bg-dark: rgb(39, 39, 39);
+  --duo-text-dark: #f0f0f0;
+  --duo-input-bg-dark: #3c3c3c;
+  --duo-card-border-dark: #555;
+  --duo-flashcard-back-bg-dark: #22323f;
+  --duo-flashcard-back-text-dark: #a0d8ff;
+  --duo-outline-btn-bg-dark: rgba(230, 33, 33, 0);
+  --button-depth: 4px;
+  --button-active-depth: 0px;
+  --button-depth-outline: 4px;
+  --button-active-depth-outline: 1px;
+  --button-press-offset: calc(var(--button-depth) - var(--button-active-depth));
+  --button-transition: transform 0.12s ease, box-shadow 0.12s ease,
+    filter 0.12s ease;
+  --app-font-family: 'Lr', Tahoma, sans-serif;
+
+  --font-scale: 1.12;
+}
+
+html {
+  /* افزایش/کاهش یکباره‌ی سراسری فونت از این مقدار */
+  font-size: calc(100% * var(--font-scale));
+}
+
+@font-face {
+  font-family: 'Lr';
+  src: url('./static/fonts/lr/lr.ttf') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: var(--app-font-family);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background-color: var(--duo-body);
+  color: var(--duo-text);
+  min-height: 100vh;
+  transition: background-color 0.25s, color 0.25s;
+}
+
+body.dark-theme {
+  --duo-body: var(--duo-body-dark);
+  --duo-bg: var(--duo-bg-dark);
+  --duo-text: var(--duo-text-dark);
+  --duo-gray-shadow: #474747;
+  --duo-gray: #444444;
+  --duo-input-bg: var(--duo-input-bg-dark);
+  --duo-card-border: var(--duo-card-border-dark);
+  --duo-flashcard-back-bg: var(--duo-flashcard-back-bg-dark);
+  --duo-flashcard-back-text: var(--duo-flashcard-back-text-dark);
+  --duo-outline-btn-bg: var(--duo-outline-btn-bg-dark);
+}
+
+#root {
+  width: 100%;
+  max-width: 550px;
+  margin: 0 auto;
+  padding: 20px;
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  position: relative;
+  min-height: 100vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

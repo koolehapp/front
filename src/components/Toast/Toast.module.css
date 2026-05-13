@@ -1,0 +1,36 @@
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #333;
+  color: white;
+  padding: 12px 24px;
+  border-radius: 10px;
+  opacity: 0;
+  transition: opacity 0.25s, bottom 0.25s;
+  pointer-events: none;
+  z-index: 1000;
+  width: 90%;
+  max-width: 400px;
+  text-align: center;
+  font-size: 1rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.visible {
+  opacity: 1;
+  bottom: 40px;
+}
+
+.success {
+  background: var(--duo-green);
+}
+
+.error {
+  background: var(--duo-red);
+}
+
+.info {
+  background: var(--duo-blue);
+}

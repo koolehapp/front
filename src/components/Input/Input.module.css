@@ -1,0 +1,24 @@
+.input {
+  width: 100%;
+  padding: 14px;
+  border: 2px solid var(--duo-gray);
+  border-radius: 16px;
+  background: var(--duo-input-bg, var(--duo-bg));
+  color: var(--duo-text);
+  font-size: 1rem;
+  outline: none;
+  transition: 0.15s;
+  margin-bottom: 15px;
+}
+
+.input:focus {
+  border-color: var(--duo-blue);
+  background: var(--duo-bg);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
+}
+
+.input:disabled {
+  background: var(--duo-gray);
+  cursor: not-allowed;
+  opacity: 0.6;
+}

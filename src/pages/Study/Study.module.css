@@ -1,0 +1,63 @@
+.header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.closeBtn {
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: var(--duo-text);
+  background: none;
+  border: none;
+  padding: 0 10px;
+}
+
+.counter {
+  color: var(--duo-green);
+  font-weight: bold;
+}
+
+.progressBar {
+  height: 10px;
+  background: #eee;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 20px;
+}
+
+:global(.dark-theme) .progressBar {
+  background: #555;
+}
+
+.fill {
+  height: 100%;
+  background: var(--duo-green);
+  width: 0;
+  transition: width 0.3s ease;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.completed {
+  text-align: center;
+  padding-top: 50px;
+}
+
+.emoji {
+  font-size: 4rem;
+  margin-bottom: 20px;
+}
+
+.completedTitle {
+  color: var(--duo-text);
+  margin-bottom: 10px;
+}
+
+.completedText {
+  margin-bottom: 20px;
+}
