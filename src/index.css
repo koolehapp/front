@@ -30,7 +30,7 @@
     filter 0.12s ease;
   --app-font-family: 'Lr', Tahoma, sans-serif;
 
-  --font-scale: 1.12;
+  --font-scale: 1.15;
 }
 
 html {
@@ -40,7 +40,7 @@ html {
 
 @font-face {
   font-family: 'Lr';
-  src: url('/static/lr.ttf') format('woff2');
+  src: url('./static/lr.ttf') format('woff2');
   font-weight: 600;
   font-style: normal;
   font-display: swap;

@@ -8,35 +8,25 @@ export default defineConfig({
     open: true
   },
   build: {
-    // مسیر خروجی که قبلا تعیین کردیم
-    outDir: 'D:/Programming_projects/quizlab/QuizLab/backend/assets',
+    // مسیر نسبی نسبت به محل فایل vite.config.js
+    outDir: '../backend/assets',
 
-    // تنظیمات Rollup برای کنترل نام فایل‌ها
     rollupOptions: {
       output: {
-        // این قسمت خیلی مهمه:
-        // برای فایل‌های اصلی (entry points) که معمولا index.js هستن
         entryFileNames: 'index.js',
-        // برای چانک‌های دیگه (اگه داری)
-        chunkFileNames: 'index.js', // یا می‌تونی یه اسم دیگه بذاری مثل chunk.js
-        // برای فایل‌های CSS
+        chunkFileNames: 'index.js', // در صورت وجود چند chunk مشکل‌ساز است (توصیه به تغییر)
         assetFileNames: (assetInfo) => {
-          if (assetInfo.name === 'style.css') { // اگه اسم فایل CSS اصلی‌ت style.css بود
+          if (assetInfo.name === 'style.css') {
             return 'index.css';
           }
-          // برای بقیه فایل‌های asset (مثل تصاویر) می‌تونی یه الگوی دیگه بذاری
+          if (assetInfo.name === 'lr.ttf') {
+            return 'lr.ttf';
+          }
           return '[name].[hash].[ext]';
         },
-        // این هم برای این اطمینان حاصل بشه که index.html در ریشه قرار می‌گیره
-        // و فایل‌های دیگه هم درست نام‌گذاری میشن (اگرچه entryFileNames و assetFileNames خودشون این کار رو می‌کنند)
-        manualChunks: {
-          'index': ['./index.html'], // این خط شاید لازم نباشه ولی برای اطمینان اضافه شده
-        }
+        // manualChunks رو حذف کنید یا اصلاح کنید (خط مربوط به index.html اشتباه است)
       }
     },
-    // اینو false کن که Vite خودکار فایل‌های CSS رو به صورت مجزا در نیاره
-    // و همه چی توی index.js یا index.css (که تنظیم کردیم) بیاد
     cssCodeSplit: false,
   }
 })
-
