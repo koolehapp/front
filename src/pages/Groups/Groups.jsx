@@ -10,9 +10,17 @@ function Groups() {
     const loadGroups = async () => {
       try {
         const data = await groupService.getGroups();
-        setGroups(data);
+
+        if (Array.isArray(data)) {
+          setGroups(data);
+        } else if (Array.isArray(data.results)) {
+          setGroups(data.results);
+        } else {
+          setGroups([]);
+        }
       } catch (error) {
         console.error(error);
+        setGroups([]);
       } finally {
         setLoading(false);
       }
