@@ -5,10 +5,16 @@ import { ToastProvider } from './contexts/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import FloatingButtons from './components/FloatingButtons';
 import Toast from './components/Toast/Toast';
+
 import Login from './pages/Login/Login';
 import Dashboard from './pages/Dashboard/Dashboard';
 import DeckEdit from './pages/DeckEdit/DeckEdit';
 import Study from './pages/Study/Study';
+
+import Groups from './pages/Groups/Groups';
+import CreateGroup from './pages/CreateGroup/CreateGroup';
+import GroupDetail from './pages/GroupDetail/GroupDetail';
+import Assignments from './pages/Assignments/Assignments';
 
 function App() {
   return (
@@ -18,6 +24,7 @@ function App() {
           <ToastProvider>
             <Toast />
             <FloatingButtons />
+
             <Routes>
               <Route path="/login" element={<Login />} />
 
@@ -26,6 +33,42 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/groups"
+                element={
+                  <ProtectedRoute>
+                    <Groups />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/groups/new"
+                element={
+                  <ProtectedRoute>
+                    <CreateGroup />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/groups/:id"
+                element={
+                  <ProtectedRoute>
+                    <GroupDetail />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/assignments"
+                element={
+                  <ProtectedRoute>
+                    <Assignments />
                   </ProtectedRoute>
                 }
               />
