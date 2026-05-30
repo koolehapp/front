@@ -40,7 +40,7 @@ html {
 
 @font-face {
   font-family: 'Lr';
-  src: url('./lr.ttf') format('woff2');
+  src: url('/static/lr.ttf') format('woff2');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
