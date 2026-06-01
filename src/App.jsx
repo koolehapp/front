@@ -11,9 +11,6 @@ import Dashboard from './pages/Dashboard/Dashboard';
 import DeckEdit from './pages/DeckEdit/DeckEdit';
 import Study from './pages/Study/Study';
 
-import Groups from './pages/Groups/Groups';
-import CreateGroup from './pages/CreateGroup/CreateGroup';
-import GroupDetail from './pages/GroupDetail/GroupDetail';
 import Assignments from './pages/Assignments/Assignments';
 
 function App() {
@@ -33,33 +30,6 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <Dashboard />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/groups"
-                element={
-                  <ProtectedRoute>
-                    <Groups />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/groups/new"
-                element={
-                  <ProtectedRoute>
-                    <CreateGroup />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/groups/:id"
-                element={
-                  <ProtectedRoute>
-                    <GroupDetail />
                   </ProtectedRoute>
                 }
               />
