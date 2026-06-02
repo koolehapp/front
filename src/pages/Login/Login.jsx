@@ -74,7 +74,7 @@ export default function Login() {
   return (
     <div className={styles.container}>
       <h1 className={styles.title}>Flashlingo</h1>
-      <p className={styles.subtitle}>یادگیری زبان با جعبه لایتنر</p>
+      <p className={styles.subtitle}>یادگیری با جعبه لایتنر</p>
       
       {error && <div className={styles.error}>{error}</div>}
       
