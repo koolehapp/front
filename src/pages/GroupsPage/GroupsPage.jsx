@@ -69,7 +69,6 @@ export default function GroupsPage() {
       {groups.length === 0 ? (
         <div className={styles.empty}>
           <p>😊 هنوز عضو هیچ گروهی نیستی</p>
-          <Button variant="outline" size="sm" fullWidth={false}>کشف گروه‌ها</Button>
         </div>
       ) : (
         <div className={styles.grid}>
