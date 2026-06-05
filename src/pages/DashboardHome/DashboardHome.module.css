@@ -1,0 +1,83 @@
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+/* نوار باریک مرور امروز */
+.reviewBar {
+  background: color-mix(in srgb, var(--duo-green) 8%, transparent);
+  border-radius: 60px;
+  margin-bottom: 28px;
+  padding: 0 4px 0 16px;
+  border: 1px solid color-mix(in srgb, var(--duo-green) 20%, transparent);
+  transition: all 0.2s;
+}
+.reviewBarContent {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+}
+.reviewIcon {
+  font-size: 1.4rem;
+}
+.reviewText {
+  flex: 1;
+  font-size: 0.9rem;
+  color: var(--duo-text);
+}
+.reviewText strong {
+  color: var(--duo-green);
+  font-weight: 700;
+}
+.reviewBarBtn {
+  margin: 0 !important;
+  padding: 6px 16px !important;
+  font-size: 0.8rem !important;
+  width: auto !important;
+  background: var(--duo-green);
+  box-shadow: 0 2px 0 var(--duo-green-shadow);
+}
+.reviewBarBtn:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 var(--duo-green-shadow);
+}
+
+.deckHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 16px;
+}
+.count {
+  color: #888;
+  font-size: 0.85rem;
+}
+.deckGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+.emptyState {
+  text-align: center;
+  padding: 40px;
+  color: #888;
+  border: 2px dashed var(--duo-gray);
+  border-radius: 20px;
+}
+@media (max-width: 640px) {
+  .deckGrid {
+    grid-template-columns: 1fr;
+  }
+  .reviewBarContent {
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+  }
+  .reviewText {
+    flex: auto;
+    width: 100%;
+  }
+}

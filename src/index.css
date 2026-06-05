@@ -34,8 +34,19 @@
 }
 
 html {
-  /* افزایش/کاهش یکباره‌ی سراسری فونت از این مقدار */
   font-size: calc(100% * var(--font-scale));
+  overflow-y: auto; /* اسکرول فعال است ولی نوار مخفی می‌شود */
+  scrollbar-width: none; /* فایرفاکس */
+  -ms-overflow-style: none; /* IE/Edge */
+}
+
+/* کروم، سافاری، اپرا */
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
 }
 
 @font-face {
@@ -45,7 +56,6 @@ html {
   font-style: normal;
   font-display: swap;
 }
-
 
 * {
   box-sizing: border-box;
@@ -59,6 +69,13 @@ body {
   color: var(--duo-text);
   min-height: 100vh;
   transition: background-color 0.25s, color 0.25s;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+body::-webkit-scrollbar {
+  display: none;
 }
 
 body.dark-theme {
@@ -75,11 +92,8 @@ body.dark-theme {
 }
 
 #root {
-  width: 100%;
-  max-width: 550px;
+  width: auto;
   margin: 0 auto;
-  padding: 20px;
-  padding-bottom: calc(100px + env(safe-area-inset-bottom));
   position: relative;
   min-height: 100vh;
 }

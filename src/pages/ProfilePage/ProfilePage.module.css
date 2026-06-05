@@ -1,0 +1,7 @@
+.container { max-width: 500px; margin: 0 auto; text-align: center; }
+.avatarLarge { width: 100px; height: 100px; background: var(--duo-green); color: white; font-size: 3rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 20px auto; }
+.info { background: var(--duo-bg); border: 1px solid var(--duo-gray); border-radius: 20px; padding: 24px; text-align: right; }
+.info p { margin: 12px 0; }
+.editForm { background: var(--duo-bg); border: 1px solid var(--duo-gray); border-radius: 20px; padding: 24px; }
+.editForm input { width: 100%; padding: 10px; margin-bottom: 16px; border: 1px solid var(--duo-gray); border-radius: 12px; background: var(--duo-input-bg); color: var(--duo-text); }
+.actions { display: flex; gap: 12px; justify-content: center; }

@@ -1,6 +1,10 @@
 .container {
   text-align: center;
   margin-top: 50px;
+  max-width: 550px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 0 20px;
 }
 
 .title {
@@ -42,10 +46,11 @@
 
 .error {
   color: var(--duo-red);
-  margin-top: -40px;
-  margin-right: 150px;
+  margin-bottom: 20px;
   font-size: 0.9rem;
-  position: absolute;
+  background: rgba(255, 75, 75, 0.1);
+  padding: 10px;
+  border-radius: 12px;
 }
 
 .login_btn {

@@ -1,0 +1,26 @@
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+.mainArea {
+  flex: 1;
+  margin-right: 260px; /* برای سایدبار fixed */
+  display: flex;
+  flex-direction: column;
+  background: var(--duo-body);
+}
+.content {
+  flex: 1;
+  padding: 24px 24px 80px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+@media (max-width: 900px) {
+  .mainArea {
+    margin-right: 0;
+  }
+  .content {
+    padding: 16px 16px 80px 16px;
+  }
+}

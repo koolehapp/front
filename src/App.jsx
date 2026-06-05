@@ -3,15 +3,16 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
 import ProtectedRoute from './components/ProtectedRoute';
-import FloatingButtons from './components/FloatingButtons';
 import Toast from './components/Toast/Toast';
+import Layout from './components/Layout/Layout';
 
 import Login from './pages/Login/Login';
-import Dashboard from './pages/Dashboard/Dashboard';
+import DashboardHome from './pages/DashboardHome/DashboardHome';
+import GroupsPage from './pages/GroupsPage/GroupsPage';
+import AssignmentsPage from './pages/AssignmentsPage/AssignmentsPage';
+import ProfilePage from './pages/ProfilePage/ProfilePage';
 import DeckEdit from './pages/DeckEdit/DeckEdit';
 import Study from './pages/Study/Study';
-
-import Assignments from './pages/Assignments/Assignments';
 
 function App() {
   return (
@@ -20,65 +21,17 @@ function App() {
         <AuthProvider>
           <ToastProvider>
             <Toast />
-            <FloatingButtons />
-
             <Routes>
               <Route path="/login" element={<Login />} />
-
-              <Route
-                path="/"
-                element={
-                  <ProtectedRoute>
-                    <Dashboard />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/assignments"
-                element={
-                  <ProtectedRoute>
-                    <Assignments />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/deck/new"
-                element={
-                  <ProtectedRoute>
-                    <DeckEdit />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/deck/:code/edit"
-                element={
-                  <ProtectedRoute>
-                    <DeckEdit />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/study"
-                element={
-                  <ProtectedRoute>
-                    <Study />
-                  </ProtectedRoute>
-                }
-              />
-
-              <Route
-                path="/study/:code"
-                element={
-                  <ProtectedRoute>
-                    <Study />
-                  </ProtectedRoute>
-                }
-              />
-
+              <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+                <Route path="/" element={<DashboardHome />} />
+                <Route path="/groups" element={<GroupsPage />} />
+                <Route path="/assignments" element={<AssignmentsPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+              </Route>
+              <Route path="/deck/new" element={<ProtectedRoute><DeckEdit /></ProtectedRoute>} />
+              <Route path="/deck/:code/edit" element={<ProtectedRoute><DeckEdit /></ProtectedRoute>} />
+              <Route path="/study/:code?" element={<ProtectedRoute><Study /></ProtectedRoute>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </ToastProvider>
@@ -87,5 +40,4 @@ function App() {
     </BrowserRouter>
   );
 }
-
 export default App;

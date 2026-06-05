@@ -1,0 +1,26 @@
+.bottomNav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: var(--duo-bg);
+  border-top: 2px solid var(--duo-gray);
+  display: flex;
+  justify-content: space-around;
+  padding: 10px 16px 20px;
+  z-index: 100;
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: var(--duo-text);
+  font-size: 1.2rem;
+  text-decoration: none;
+  cursor: pointer;
+  padding: 4px 12px;
+  border-radius: 12px;
+}
+.item span { font-size: 0.7rem; }
+.active { color: var(--duo-green); background: color-mix(in srgb, var(--duo-green) 15%, transparent); }
