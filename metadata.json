@@ -1,5 +1,5 @@
 {
-  "name": "Flashlingo React",
+  "name": "Quizlab React",
   "description": "A stable, responsive flashcard learning application inspired by Duolingo's design, using the Leitner system logic for language learning.",
   "requestFramePermissions": []
 }
