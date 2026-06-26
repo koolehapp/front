@@ -5,10 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/move-assets.js",
     "lint": "eslint .",
-    "preview": "vite preview",
-    "deploy": "npm run build && node scripts/move-assets.js"
+    "preview": "vite preview"
   },
   "dependencies": {
     "axios": "^1.13.5",
