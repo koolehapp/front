@@ -15,7 +15,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  
+
   const { login, loginWithGoogle } = useContext(AuthContext);
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -24,7 +24,7 @@ export default function Login() {
     // بررسی وجود کد گوگل در URL
     const params = new URLSearchParams(window.location.search);
     const code = params.get('code');
-    
+
     if (code) {
       handleGoogleCallback(code);
     }
@@ -75,9 +75,9 @@ export default function Login() {
     <div className={styles.container}>
       <h1 className={styles.title}>Flashlingo</h1>
       <p className={styles.subtitle}>یادگیری با جعبه لایتنر</p>
-      
+
       {error && <div className={styles.error}>{error}</div>}
-      
+
       <form onSubmit={handleSubmit} className={styles.form}>
         <Input
           placeholder="نام کاربری یا ایمیل"
@@ -106,8 +106,8 @@ export default function Login() {
 
       <hr className={styles.divider} />
 
-      <Button 
-        variant="outline" 
+      <Button
+        variant="outline"
         onClick={handleGoogleLogin}
         className={styles.google_btn}
       >

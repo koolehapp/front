@@ -45,9 +45,9 @@ export const api = async (endpoint, method = 'GET', data = null) => {
     if (API_DELAY_MS > 0) {
       await sleep(API_DELAY_MS);
     }
-    const message = error.response?.data?.detail || 
-                   error.response?.data?.message || 
-                   error.message || 
+    const message = error.response?.data?.detail ||
+                   error.response?.data?.message ||
+                   error.message ||
                    'خطای سرور';
     throw new Error(message);
   }

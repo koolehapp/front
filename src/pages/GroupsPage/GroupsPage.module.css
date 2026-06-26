@@ -120,16 +120,16 @@
     flex-direction: column;
     padding-right: 0;
   }
-  
+
   .description {
     padding-right: 0;
   }
-  
+
   .cardHeader {
     flex-direction: column;
     text-align: center;
   }
-  
+
   .meta {
     justify-content: center;
   }

@@ -65,7 +65,7 @@ export default function DeckCard({ deck, onToggleFollow }) {
         </div>
         <span className={styles.badge}>{deck.card_count} کارت</span>
       </div>
-      
+
       <p className={styles.description}>{deck.description || ''}</p>
 
       <div className={styles.actions}>
@@ -90,10 +90,10 @@ export default function DeckCard({ deck, onToggleFollow }) {
         </Button>
       </div>
 
-      <Button 
-        variant="warning" 
-        size="sm" 
-        fullWidth 
+      <Button
+        variant="warning"
+        size="sm"
+        fullWidth
         onClick={handleReview}
         className={styles.reviewBtn}
         loading={navLoading === 'review'}

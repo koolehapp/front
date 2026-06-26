@@ -21,16 +21,16 @@ export default function GroupMembersModal({
           </div>
           <button className={styles.closeBtn} onClick={onClose}>✕</button>
         </div>
-        
+
         <div className={styles.memberList}>
           {group.members?.map((member, index) => (
             <div key={member.id || index} className={styles.memberItem}>
-              <div 
+              <div
                 className={styles.memberAvatar}
                 style={{ backgroundColor: group.accent }}
                 >
                 {(member.name || 'عضو').charAt(0)}
-                
+
               </div>
               <div className={styles.memberInfo}>
                 <span className={styles.memberName}>{member.name}</span>

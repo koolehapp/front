@@ -1,14 +1,14 @@
 import styles from './Button.module.css';
 import clsx from 'clsx';
 
-export default function Button({ 
-  variant = 'primary', 
+export default function Button({
+  variant = 'primary',
   size,
   fullWidth = true,
-  className, 
-  children, 
+  className,
+  children,
   loading = false,
-  ...props 
+  ...props
 }) {
   const { disabled, ...restProps } = props;
 

@@ -17,18 +17,18 @@ export default function GroupsPage() {
   const fetchGroups = useCallback(async () => {
     try {
       const data = await backendApi.groups.list();
-      const normalized = (Array.isArray(data) ? data : data?.results || []).map((g, idx) => ({ 
-        ...g, 
-        accent: GROUP_ACCENTS[idx % GROUP_ACCENTS.length], 
-        isMember: g.is_member ?? false, 
+      const normalized = (Array.isArray(data) ? data : data?.results || []).map((g, idx) => ({
+        ...g,
+        accent: GROUP_ACCENTS[idx % GROUP_ACCENTS.length],
+        isMember: g.is_member ?? false,
         members: g.members || [],
         membersCount: g.members?.length || g.member_count || 0
       }));
       setGroups(normalized);
-    } catch (err) { 
-      showToast(err.message, 'error'); 
-    } finally { 
-      setLoading(false); 
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setLoading(false);
     }
   }, [showToast]);
 
@@ -41,31 +41,31 @@ export default function GroupsPage() {
       await backendApi.groups[endpoint](group.id);
       showToast(group.isMember ? 'از گروه خارج شدی' : 'عضویت انجام شد', 'success');
       await fetchGroups();
-    } catch (err) { 
-      showToast(err.message, 'error'); 
-    } finally { 
-      setActionLoading(null); 
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setActionLoading(null);
     }
   };
 
   if (loading) return <div className={styles.loading}>در حال بارگذاری گروه‌ها...</div>;
-  
+
   return (
     <div className={styles.container}>
       {selectedGroup && (
-        <GroupMembersModal 
-          group={selectedGroup} 
-          onClose={() => setSelectedGroup(null)} 
-          onToggleMembership={handleToggleMembership} 
-          membershipLoading={actionLoading === selectedGroup.id} 
+        <GroupMembersModal
+          group={selectedGroup}
+          onClose={() => setSelectedGroup(null)}
+          onToggleMembership={handleToggleMembership}
+          membershipLoading={actionLoading === selectedGroup.id}
         />
       )}
-      
+
       <div className={styles.header}>
         <h2>گروه‌های من</h2>
         <Button size="sm" fullWidth={false} variant="primary">➕ گروه جدید</Button>
       </div>
-      
+
       {groups.length === 0 ? (
         <div className={styles.empty}>
           <p>😊 هنوز عضو هیچ گروهی نیستی</p>
@@ -86,24 +86,24 @@ export default function GroupsPage() {
                   </div>
                 </div>
               </div>
-              
+
               {group.description && (
                 <p className={styles.description}>{group.description}</p>
               )}
-              
+
               <div className={styles.cardActions}>
-                <Button 
-                  size="sm" 
-                  variant={group.isMember ? 'outline' : 'primary'} 
+                <Button
+                  size="sm"
+                  variant={group.isMember ? 'outline' : 'primary'}
                   fullWidth={false}
-                  onClick={() => handleToggleMembership(group)} 
+                  onClick={() => handleToggleMembership(group)}
                   loading={actionLoading === group.id}
                 >
                   {group.isMember ? '🚪 خروج از گروه' : '✅ عضویت در گروه'}
                 </Button>
-                <Button 
-                  size="sm" 
-                  variant="outline" 
+                <Button
+                  size="sm"
+                  variant="outline"
                   fullWidth={false}
                   onClick={() => setSelectedGroup(group)}
                 >

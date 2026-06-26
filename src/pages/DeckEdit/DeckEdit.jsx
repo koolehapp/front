@@ -11,7 +11,7 @@ import {
   upsertDeckInDashboardCache,
 } from '../../state/dashboardCache';
 import styles from './DeckEdit.module.css';
-  
+
 export default function DeckEdit() {
   const { code } = useParams();
   const navigate = useNavigate();
