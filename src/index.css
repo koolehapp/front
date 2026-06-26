@@ -51,7 +51,7 @@ body::-webkit-scrollbar {
 
 @font-face {
   font-family: 'Lr';
-  src: url('./lr.ttf') format('woff2');
+  src: url('/fonts/lr.ttf') format('woff2');
   font-weight: 600;
   font-style: normal;
   font-display: swap;
