@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { backendApi } from '../../services/backendApi';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
+import Loader from '../../components/Loader/Loader';
 import styles from './AssignmentsPage.module.css';
 
 export default function AssignmentsPage() {
@@ -14,38 +15,52 @@ export default function AssignmentsPage() {
   const tabsContainerRef = useRef(null);
   const [indicatorStyle, setIndicatorStyle] = useState({ width: 0, left: 0 });
 
+  // modal state
+  const [showModal, setShowModal] = useState(false);
+  const [groups, setGroups] = useState([]);
+  const [formData, setFormData] = useState({ group: '', title: '', description: '', ends_at: '' });
+  const [submitting, setSubmitting] = useState(false);
+
   const updateIndicator = useCallback(() => {
     const activeElement = tabRefs.current[activeTab];
     const container = tabsContainerRef.current;
     if (activeElement && container) {
-      // استفاده از offsetLeft برای موقعیت نسبی به والد (در RTL درست کار می‌کند)
       const left = activeElement.offsetLeft;
       const width = activeElement.offsetWidth;
       setIndicatorStyle({ width, left });
     }
   }, [activeTab]);
 
-  // بعد از هر رندر و تغییر تب
   useEffect(() => {
-    // یک فریم صبر می‌کنیم تا layout کامل شود
     requestAnimationFrame(() => {
       updateIndicator();
     });
   }, [activeTab, updateIndicator, loading]);
 
-  // نظارت بر تغییر سایز پنجره
   useEffect(() => {
     window.addEventListener('resize', updateIndicator);
     return () => window.removeEventListener('resize', updateIndicator);
   }, [updateIndicator]);
 
-  // بعد از لود شدن دیتا، مجدداً محاسبه کن
   useEffect(() => {
     if (!loading) {
       const timer = setTimeout(updateIndicator, 50);
       return () => clearTimeout(timer);
     }
   }, [loading, updateIndicator]);
+
+  // fetch groups for dropdown
+  useEffect(() => {
+    async function loadGroups() {
+      try {
+        const data = await backendApi.groups.list();
+        setGroups(Array.isArray(data) ? data : data?.results || []);
+      } catch (err) {
+        showToast('خطا در دریافت گروه‌ها', 'error');
+      }
+    }
+    loadGroups();
+  }, [showToast]);
 
   const fetchAssignments = useCallback(async () => {
     try {
@@ -89,16 +104,47 @@ export default function AssignmentsPage() {
     }
   };
 
+  const openModal = () => {
+    setFormData({ group: '', title: '', description: '', ends_at: '' });
+    setShowModal(true);
+  };
+
+  const closeModal = () => setShowModal(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.group || !formData.title) {
+      showToast('لطفاً گروه و عنوان را وارد کنید', 'error');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await backendApi.assignments.create({
+        group: formData.group,
+        title: formData.title,
+        description: formData.description || '',
+        ends_at: formData.ends_at || null,
+      });
+      showToast('تکلیف جدید ایجاد شد', 'success');
+      closeModal();
+      fetchAssignments();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const pending = assignments.filter(a => !a.is_approved);
   const approved = assignments.filter(a => a.is_approved);
 
-  if (loading) return <div className={styles.loading}>در حال بارگذاری تکالیف...</div>;
+  if (loading) return <Loader />;
 
   return (
     <div className={styles.container}>
       <div className={styles.header}>
         <h2>تکالیف</h2>
-        <Button size="sm" fullWidth={false} variant="primary">➕ جدید</Button>
+        <Button size="sm" fullWidth={false} variant="primary" onClick={openModal}>➕ جدید</Button>
       </div>
 
       <div className={styles.tabsWrapper}>
@@ -132,7 +178,7 @@ export default function AssignmentsPage() {
         <>
           {approved.length === 0 ? (
             <div className={styles.empty}>
-              <p>📭 هنوز تکلیفی دریافت نکرده‌ای</p>
+              <p> هنوز تکلیفی دریافت نکرده‌ای</p>
               <p className={styles.emptySub}>تکالیف تایید شده در اینجا نمایش داده می‌شوند</p>
             </div>
           ) : (
@@ -145,7 +191,7 @@ export default function AssignmentsPage() {
                   </div>
                   {task.description && <p className={styles.description}>{task.description}</p>}
                   <div className={styles.meta}>
-                    <span>📅 مهلت: {task.ends_at ? new Date(task.ends_at).toLocaleDateString('fa-IR') : 'نامشخص'}</span>
+                    <span> مهلت: {task.ends_at ? new Date(task.ends_at).toLocaleDateString('fa-IR') : 'نامشخص'}</span>
                   </div>
                 </div>
               ))}
@@ -171,14 +217,14 @@ export default function AssignmentsPage() {
                   </div>
                   {task.description && <p className={styles.description}>{task.description}</p>}
                   <div className={styles.meta}>
-                    <span>📅 مهلت: {task.ends_at ? new Date(task.ends_at).toLocaleDateString('fa-IR') : 'نامشخص'}</span>
+                    <span> مهلت: {task.ends_at ? new Date(task.ends_at).toLocaleDateString('fa-IR') : 'نامشخص'}</span>
                   </div>
                   <div className={styles.actions}>
                     <Button size="sm" variant="warning" onClick={() => handleApprove(task.id)} loading={actionLoading === task.id}>
                       ✓ تایید
                     </Button>
                     <Button size="sm" variant="danger" onClick={() => handleDelete(task.id)} loading={actionLoading === task.id}>
-                      🗑 حذف
+                       حذف
                     </Button>
                   </div>
                 </div>
@@ -186,6 +232,59 @@ export default function AssignmentsPage() {
             </div>
           )}
         </>
+      )}
+
+      {/* Modal */}
+      {showModal && (
+        <div className={styles.modalOverlay} onClick={closeModal}>
+          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+            <h3>ایجاد تکلیف جدید</h3>
+            <form onSubmit={handleSubmit}>
+              <div className={styles.formGroup}>
+                <label>گروه</label>
+                <select
+                  value={formData.group}
+                  onChange={(e) => setFormData({ ...formData, group: e.target.value })}
+                  required
+                >
+                  <option value="">انتخاب گروه</option>
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>{g.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className={styles.formGroup}>
+                <label>عنوان</label>
+                <input
+                  type="text"
+                  value={formData.title}
+                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                  required
+                />
+              </div>
+              <div className={styles.formGroup}>
+                <label>توضیحات</label>
+                <textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  rows={3}
+                />
+              </div>
+              <div className={styles.formGroup}>
+                <label>مهلت (اختیاری)</label>
+                <input
+                  type="datetime-local"
+                  value={formData.ends_at}
+                  onChange={(e) => setFormData({ ...formData, ends_at: e.target.value })}
+                />
+              </div>
+              <div className={styles.modalActions}>
+                <Button type="button" variant="secondary" onClick={closeModal}>انصراف</Button>
+                <Button type="submit" variant="primary" loading={submitting}>ایجاد</Button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

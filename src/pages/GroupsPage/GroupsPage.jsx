@@ -13,6 +13,10 @@ export default function GroupsPage() {
   const [actionLoading, setActionLoading] = useState(null);
   const [selectedGroup, setSelectedGroup] = useState(null);
   const { showToast } = useToast();
+  // modal state
+  const [showModal, setShowModal] = useState(false);
+  const [formData, setFormData] = useState({ name: '', description: '', is_public: false });
+  const [submitting, setSubmitting] = useState(false);
 
   const fetchGroups = useCallback(async () => {
     try {
@@ -48,6 +52,36 @@ export default function GroupsPage() {
     }
   };
 
+  const openModal = () => {
+    setFormData({ name: '', description: '', is_public: false });
+    setShowModal(true);
+  };
+
+  const closeModal = () => setShowModal(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!formData.name) {
+      showToast('لطفاً نام گروه را وارد کنید', 'error');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await backendApi.groups.create({
+        name: formData.name,
+        description: formData.description || '',
+        is_public: formData.is_public,
+      });
+      showToast('گروه جدید ایجاد شد', 'success');
+      closeModal();
+      fetchGroups();
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   if (loading) return <div className={styles.loading}>در حال بارگذاری گروه‌ها...</div>;
 
   return (
@@ -63,12 +97,12 @@ export default function GroupsPage() {
 
       <div className={styles.header}>
         <h2>گروه‌های من</h2>
-        <Button size="sm" fullWidth={false} variant="primary">➕ گروه جدید</Button>
+        <Button size="sm" fullWidth={false} variant="primary" onClick={openModal}>➕ گروه جدید</Button>
       </div>
 
       {groups.length === 0 ? (
         <div className={styles.empty}>
-          <p>😊 هنوز عضو هیچ گروهی نیستی</p>
+          <p> هنوز عضو هیچ گروهی نیستی</p>
         </div>
       ) : (
         <div className={styles.grid}>
@@ -81,8 +115,8 @@ export default function GroupsPage() {
                 <div className={styles.cardInfo}>
                   <h3>{group.name}</h3>
                   <div className={styles.meta}>
-                    <span>👥 {group.membersCount} عضو</span>
-                    <span>📋 {group.assignmentsCount || 0} تکلیف</span>
+                    <span> {group.membersCount} عضو</span>
+                    <span> {group.assignmentsCount || 0} تکلیف</span>
                   </div>
                 </div>
               </div>
@@ -99,7 +133,7 @@ export default function GroupsPage() {
                   onClick={() => handleToggleMembership(group)}
                   loading={actionLoading === group.id}
                 >
-                  {group.isMember ? '🚪 خروج از گروه' : '✅ عضویت در گروه'}
+                  {group.isMember ? ' خروج از گروه' : '✅ عضویت در گروه'}
                 </Button>
                 <Button
                   size="sm"
@@ -107,11 +141,52 @@ export default function GroupsPage() {
                   fullWidth={false}
                   onClick={() => setSelectedGroup(group)}
                 >
-                  👥 مشاهده اعضا
+                   مشاهده اعضا
                 </Button>
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {showModal && (
+        <div className={styles.modalOverlay} onClick={closeModal}>
+          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+            <h3>ایجاد گروه جدید</h3>
+            <form onSubmit={handleSubmit}>
+              <div className={styles.formGroup}>
+                <label>نام گروه</label>
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  required
+                />
+              </div>
+              <div className={styles.formGroup}>
+                <label>توضیحات</label>
+                <textarea
+                  value={formData.description}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  rows={3}
+                />
+              </div>
+              <div className={styles.formGroup}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={formData.is_public}
+                    onChange={(e) => setFormData({ ...formData, is_public: e.target.checked })}
+                  />
+                  عمومی
+                </label>
+              </div>
+              <div className={styles.modalActions}>
+                <Button type="button" variant="secondary" onClick={closeModal}>انصراف</Button>
+                <Button type="submit" variant="primary" loading={submitting}>ایجاد</Button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

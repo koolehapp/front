@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+﻿import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useApi } from "../../hooks/useApi";
 import { useStudy } from "../../hooks/useStudy";
@@ -70,7 +70,7 @@ export default function Study() {
         navigate("/");
     };
 
-    const handleKeyDown = (e) => {
+    const handleKeyDown = useCallback((e) => {
         if (e.code === "Space") {
             e.preventDefault();
             toggleFlip();
@@ -85,12 +85,12 @@ export default function Study() {
                 submitReview(false);
             }
         }
-    };
+    }, [currentCard, flipped, toggleFlip, submitReview]);
 
     useEffect(() => {
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [currentCard, flipped]);
+    }, [handleKeyDown]);
 
     if (loading) {
         return <Loader />;

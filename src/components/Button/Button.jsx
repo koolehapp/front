@@ -8,6 +8,7 @@ export default function Button({
   className,
   children,
   loading = false,
+  loadingType,
   ...props
 }) {
   const { disabled, ...restProps } = props;

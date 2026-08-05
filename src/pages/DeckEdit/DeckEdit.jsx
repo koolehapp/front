@@ -19,6 +19,9 @@ export default function DeckEdit() {
   const { showToast } = useToast();
 
   const [deck, setDeck] = useState(null);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [isPublic, setIsPublic] = useState(false);
   const [front, setFront] = useState('');
   const [back, setBack] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -28,12 +31,20 @@ export default function DeckEdit() {
 
   useEffect(() => {
     if (!isNew) fetchDeck();
-  }, [code]);
+    else {
+      setTitle('');
+      setDescription('');
+      setIsPublic(false);
+    }
+  }, [code, isNew]);
 
   const fetchDeck = async () => {
     try {
       const data = await request(`/decks/${code}/`);
       setDeck(data);
+      setTitle(data.title || '');
+      setDescription(data.description || '');
+      setIsPublic(data.is_public || false);
     } catch (err) {
       showToast(err.message, 'error');
       navigate('/');
@@ -45,10 +56,6 @@ export default function DeckEdit() {
     setSubmitting(true);
 
     try {
-      const title = document.getElementById('title').value;
-      const description = document.getElementById('description').value;
-      const isPublic = document.getElementById('isPublic').checked;
-
       if (!title) {
         showToast('Title is required', 'error');
         return;
@@ -170,10 +177,29 @@ export default function DeckEdit() {
         </div>
 
         <form onSubmit={handleSubmitDeck}>
-          <Input id="title" placeholder="Title" defaultValue={deck?.title} required />
-          <Input id="description" placeholder="Description" defaultValue={deck?.description} />
+          <Input
+            id="title"
+            placeholder="Title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            required
+            aria-label="Title"
+          />
+          <Input
+            id="description"
+            placeholder="Description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            aria-label="Description"
+          />
           <div className={styles.publicToggle}>
-            <input type="checkbox" id="isPublic" defaultChecked={deck?.is_public} />
+            <input
+              type="checkbox"
+              id="isPublic"
+              checked={isPublic}
+              onChange={(e) => setIsPublic(e.target.checked)}
+              aria-label="Public deck"
+            />
             <label htmlFor="isPublic">Public deck</label>
           </div>
           <Button type="submit" disabled={submitting} loading={submitting}>

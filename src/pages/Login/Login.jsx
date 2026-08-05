@@ -1,14 +1,11 @@
-import { useState, useContext, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useContext, useEffect, useCallback } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
 import Input from '../../components/Input/Input';
+import { GOOGLE_AUTH_URL } from '../../utils/constants';
 import styles from './Login.module.css';
-
-const GOOGLE_AUTH_URL = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${
-  import.meta.env.VITE_GOOGLE_CLIENT_ID
-}&redirect_uri=${window.location.origin}/login/&response_type=code&scope=openid%20email%20profile&access_type=offline`.replace(/\s/g, '');
 
 export default function Login() {
   const [username, setUsername] = useState('');
@@ -20,17 +17,7 @@ export default function Login() {
   const { showToast } = useToast();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    // بررسی وجود کد گوگل در URL
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get('code');
-
-    if (code) {
-      handleGoogleCallback(code);
-    }
-  }, []);
-
-  const handleGoogleCallback = async (code) => {
+  const handleGoogleCallback = useCallback(async (code) => {
     setLoading(true);
     try {
       const result = await loginWithGoogle(code);
@@ -40,12 +27,20 @@ export default function Login() {
       } else {
         setError(result.error);
       }
-    } catch (err) {
+    } catch {
       setError('خطا در ورود با گوگل');
     } finally {
       setLoading(false);
     }
-  };
+  }, [loginWithGoogle, showToast, navigate]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    if (code) {
+      handleGoogleCallback(code);
+    }
+  }, [handleGoogleCallback]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -60,7 +55,7 @@ export default function Login() {
       } else {
         setError(result.error);
       }
-    } catch (err) {
+    } catch {
       setError('خطا در ارتباط با سرور');
     } finally {
       setLoading(false);
@@ -85,6 +80,7 @@ export default function Login() {
           className={styles.input}
           onChange={(e) => setUsername(e.target.value)}
           required
+          aria-label="نام کاربری یا ایمیل"
         />
         <Input
           type="password"
@@ -93,6 +89,7 @@ export default function Login() {
           className={styles.input}
           onChange={(e) => setPassword(e.target.value)}
           required
+          aria-label="رمز عبور"
         />
         <Button
           className={styles.login_btn}
@@ -115,13 +112,13 @@ export default function Login() {
       </Button>
 
       <div className={styles.links}>
-        <a href="#" className={styles.link} onClick={(e) => e.preventDefault()}>
+        <Link to="/forgot-password" className={styles.link}>
           فراموشی رمز
-        </a>
+        </Link>
         &nbsp; · &nbsp;
-        <a href="#" className={styles.link} onClick={(e) => e.preventDefault()}>
+        <Link to="/register" className={styles.link}>
           ثبت‌نام
-        </a>
+        </Link>
       </div>
     </div>
   );
