@@ -8,11 +8,26 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const fetchProfile = async () => {
+    try {
+      const data = await backendApi.profile.me();
+      setUser(data);
+      return data;
+    } catch (err) {
+      console.error('Failed to fetch profile:', err);
+      setToken(null);
+      localStorage.removeItem('access_token');
+      setUser(null);
+      return null;
+    }
+  };
+
   useEffect(() => {
     if (token) {
       localStorage.setItem('access_token', token);
-      const savedUsername = localStorage.getItem('username');
-      setUser({ username: savedUsername || 'کاربر', email: '' });
+      if (!user) {
+        fetchProfile();
+      }
     } else {
       localStorage.removeItem('access_token');
       setUser(null);
@@ -26,7 +41,8 @@ export const AuthProvider = ({ children }) => {
       if (data.access) {
         setToken(data.access);
         localStorage.setItem('username', username);
-        return { success: true };
+        const profile = await fetchProfile();
+        return { success: true, user: profile };
       }
       return { success: false, error: 'نام کاربری یا رمز اشتباه' };
     } catch (err) { return { success: false, error: err.message }; }
@@ -37,13 +53,22 @@ export const AuthProvider = ({ children }) => {
     setLoading(true);
     try {
       const data = await backendApi.auth.google({ code, redirect_uri: `${window.location.origin}/login/` });
-      if (data.access) { setToken(data.access); return { success: true }; }
+      if (data.access) {
+        setToken(data.access);
+        const profile = await fetchProfile();
+        return { success: true, user: profile };
+      }
       return { success: false, error: 'خطا در ورود با گوگل' };
     } catch (err) { return { success: false, error: err.message }; }
     finally { setLoading(false); }
   };
 
-  const logout = () => { setToken(null); localStorage.removeItem('username'); };
+  const logout = () => {
+    setToken(null);
+    localStorage.removeItem('username');
+    localStorage.removeItem('access_token');
+    setUser(null);
+  };
   const updateUser = (newData) => setUser(prev => ({ ...prev, ...newData }));
 
   return (

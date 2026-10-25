@@ -15,7 +15,7 @@ export default function ProfilePage() {
   const handleSave = async () => {
     setLoading(true);
     try {
-      const updated = await api('/users/me/', 'PUT', form);
+      const updated = await api(`/profile/${user.id}/`, 'PUT', form);
       if (updateUser) updateUser(updated);
       showToast('پروفایل به‌روز شد', 'success');
       setEditing(false);

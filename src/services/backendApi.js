@@ -67,6 +67,11 @@ export const backendApi = {
       request(`/study/${encodeURIComponent(id)}/review/`, 'POST', data),
   },
 
+  profile: {
+    ...createResource('/profile'),
+    me: () => request('/profile/me/'),
+  },
+
   schema: {
     get: (query = {}) => request(`/schema/${normalizeQuery(query)}`),
   },
