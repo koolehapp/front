@@ -37,8 +37,8 @@ export default function GroupMembersModal({
                 {member.username && (
                   <span dir='ltr' className={styles.memberUsername}>@{member.username}</span>
                 )}
-                {member.roleLabel !== "عضو" && (
-                  <span className={styles.memberRole}>{member.roleLabel}</span>
+                {member.role && member.role !== 'member' && (
+                  <span className={styles.memberRole}>{member.role === 'owner' ? 'مالک' : 'مدیر'}</span>
                 )}
               </div>
             </div>

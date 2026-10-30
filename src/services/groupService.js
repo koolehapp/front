@@ -1,62 +1,39 @@
-import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_API_URL || `${window.location.origin}/api`;
-
-const api = axios.create({
-  baseURL: API_URL,
-});
-
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('access_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
+import { backendApi } from './backendApi';
 
 export const groupService = {
   async getGroups() {
-    const response = await api.get('/groups/');
-    return response.data;
+    return backendApi.groups.list();
   },
 
   async createGroup(data) {
-    const response = await api.post('/groups/', data);
-    return response.data;
+    return backendApi.groups.create(data);
   },
 
   async getGroup(id) {
-    const response = await api.get(`/groups/${id}/`);
-    return response.data;
+    return backendApi.groups.retrieve(id);
   },
 
   async joinGroup(id) {
-    const response = await api.post(`/groups/${id}/join/`);
-    return response.data;
+    return backendApi.groups.join(id);
   },
 
   async leaveGroup(id) {
-    const response = await api.post(`/groups/${id}/leave/`);
-    return response.data;
+    return backendApi.groups.leave(id);
   },
 
-  async toggleMembership(id) {
-    const response = await api.post(`/groups/${id}/toggle_membership/`);
-    return response.data;
+  async getGroupMembers(id) {
+    return backendApi.groups.members(id);
   },
 
   async getAssignments() {
-    const response = await api.get('/assignments/');
-    return response.data;
+    return backendApi.assignments.list();
   },
 
   async createAssignment(data) {
-    const response = await api.post('/assignments/', data);
-    return response.data;
+    return backendApi.assignments.create(data);
   },
 
   async approveAssignment(id) {
-    const response = await api.post(`/assignments/${id}/approve/`);
-    return response.data;
+    return backendApi.assignments.approve(id);
   },
 };

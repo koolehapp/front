@@ -2,7 +2,7 @@ import { useContext, useState } from 'react';
 import { AuthContext } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
-import { api } from '../../services/api';
+import { backendApi } from '../../services/backendApi';
 import styles from './ProfilePage.module.css';
 
 export default function ProfilePage() {
@@ -10,14 +10,20 @@ export default function ProfilePage() {
   const { showToast } = useToast();
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({ username: user?.username || '', email: user?.email || '' });
+  const [form, setForm] = useState({ username: user?.username || '', name: user?.name || '', email: user?.email || '' });
 
   const handleSave = async () => {
     setLoading(true);
     try {
-      const updated = await api(`/profile/${user.id}/`, 'PUT', form);
+      const updated = await backendApi.profile.updateMe({
+        username: form.username,
+        name: form.name,
+      });
       if (updateUser) updateUser(updated);
       showToast('پروفایل به‌روز شد', 'success');
+      if (form.email !== (user?.email || '')) {
+        showToast('ایمیل در API فعلی قابل ذخیره نیست', 'error');
+      }
       setEditing(false);
     } catch (err) {
       showToast(err.message, 'error');
@@ -32,6 +38,7 @@ export default function ProfilePage() {
       {editing ? (
         <div className={styles.editForm}>
           <input type="text" value={form.username} onChange={e => setForm({...form, username: e.target.value})} placeholder="نام کاربری" />
+          <input type="text" value={form.name} onChange={e => setForm({...form, name: e.target.value})} placeholder="نام نمایشی" />
           <input type="email" value={form.email} onChange={e => setForm({...form, email: e.target.value})} placeholder="ایمیل" />
           <div className={styles.actions}>
             <Button onClick={handleSave} disabled={loading} loading={loading}>ذخیره</Button>
@@ -41,7 +48,8 @@ export default function ProfilePage() {
       ) : (
         <div className={styles.info}>
           <p><strong>نام کاربری:</strong> {user?.username}</p>
-          <p><strong>ایمیل:</strong> {user?.email || 'ثبت نشده'}</p>
+          <p><strong>نام نمایشی:</strong> {user?.name || 'ثبت نشده'}</p>
+          <p><strong>ایمیل:</strong> {user?.email || 'این API ایمیل را ارائه نمی‌کند'}</p>
           <Button onClick={() => setEditing(true)}>ویرایش پروفایل</Button>
         </div>
       )}

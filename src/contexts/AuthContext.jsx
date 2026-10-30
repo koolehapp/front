@@ -52,7 +52,7 @@ export const AuthProvider = ({ children }) => {
   const loginWithGoogle = async (code) => {
     setLoading(true);
     try {
-      const data = await backendApi.auth.google({ code, redirect_uri: `${window.location.origin}/login/` });
+      const data = await backendApi.auth.google({ code });
       if (data.access) {
         setToken(data.access);
         const profile = await fetchProfile();

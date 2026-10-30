@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { backendApi } from '../../services/backendApi';
+import { groupService } from '../../services/groupService';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
 import GroupMembersModal from '../../components/GroupMembersModal/GroupMembersModal';
@@ -25,8 +26,9 @@ export default function GroupsPage() {
         ...g,
         accent: GROUP_ACCENTS[idx % GROUP_ACCENTS.length],
         isMember: g.is_member ?? false,
-        members: g.members || [],
-        membersCount: g.members?.length || g.member_count || 0
+        members: [],
+        membersCount: g.member_count || 0,
+        assignmentsCount: null,
       }));
       setGroups(normalized);
     } catch (err) {
@@ -52,6 +54,15 @@ export default function GroupsPage() {
     }
   };
 
+  const openMembers = async (group) => {
+    try {
+      const members = await groupService.getGroupMembers(group.id);
+      setSelectedGroup({ ...group, members: Array.isArray(members) ? members : [] });
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
   const openModal = () => {
     setFormData({ name: '', description: '', is_public: false });
     setShowModal(true);
@@ -69,10 +80,12 @@ export default function GroupsPage() {
     try {
       await backendApi.groups.create({
         name: formData.name,
-        description: formData.description || '',
         is_public: formData.is_public,
       });
       showToast('گروه جدید ایجاد شد', 'success');
+      if (formData.description.trim()) {
+        showToast('ذخیره توضیح گروه در API فعلی پشتیبانی نمی‌شود', 'error');
+      }
       closeModal();
       fetchGroups();
     } catch (err) {
@@ -116,7 +129,7 @@ export default function GroupsPage() {
                   <h3>{group.name}</h3>
                   <div className={styles.meta}>
                     <span> {group.membersCount} عضو</span>
-                    <span> {group.assignmentsCount || 0} تکلیف</span>
+                    {group.assignmentsCount !== null && <span> {group.assignmentsCount} تکلیف</span>}
                   </div>
                 </div>
               </div>
@@ -126,20 +139,27 @@ export default function GroupsPage() {
               )}
 
               <div className={styles.cardActions}>
-                <Button
+                {group.is_public && !group.isMember && <Button
                   size="sm"
-                  variant={group.isMember ? 'outline' : 'primary'}
+                  variant="primary"
                   fullWidth={false}
                   onClick={() => handleToggleMembership(group)}
                   loading={actionLoading === group.id}
                 >
-                  {group.isMember ? ' خروج از گروه' : '✅ عضویت در گروه'}
-                </Button>
+                  ✅ عضویت در گروه
+                </Button>}
+                {group.isMember && <Button
+                  size="sm"
+                  variant="outline"
+                  fullWidth={false}
+                  onClick={() => handleToggleMembership(group)}
+                  loading={actionLoading === group.id}
+                >خروج از گروه</Button>}
                 <Button
                   size="sm"
                   variant="outline"
                   fullWidth={false}
-                  onClick={() => setSelectedGroup(group)}
+                  onClick={() => openMembers(group)}
                 >
                    مشاهده اعضا
                 </Button>
@@ -170,6 +190,7 @@ export default function GroupsPage() {
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                   rows={3}
                 />
+                <small>توضیح گروه در API فعلی قابل ذخیره نیست.</small>
               </div>
               <div className={styles.formGroup}>
                 <label>

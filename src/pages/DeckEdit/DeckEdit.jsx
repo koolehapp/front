@@ -100,7 +100,7 @@ export default function DeckEdit() {
 
     setSubmitting(true);
     try {
-      await request('/flashcard/', 'POST', {
+      await request('/flashcards/', 'POST', {
         front,
         back,
         deck: code,
@@ -121,7 +121,7 @@ export default function DeckEdit() {
     if (!confirm('Delete this card?')) return;
 
     try {
-      await request(`/flashcard/${cardId}/`, 'DELETE');
+      await request(`/flashcards/${cardId}/`, 'DELETE');
       updateDeckCardCountInDashboardCache(code, -1);
       fetchDeck();
       showToast('Card deleted', 'success');

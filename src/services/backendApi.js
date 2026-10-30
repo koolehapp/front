@@ -47,7 +47,7 @@ export const backendApi = {
       request(`/decks/${encodeURIComponent(code)}/toggle_follow/`, 'POST', data),
   },
 
-  flashcard: createResource('/flashcard'),
+  flashcards: createResource('/flashcards'),
 
   groups: {
     ...createResource('/groups'),
@@ -55,8 +55,7 @@ export const backendApi = {
       request(`/groups/${encodeURIComponent(id)}/join/`, 'POST', data),
     leave: (id, data = null) =>
       request(`/groups/${encodeURIComponent(id)}/leave/`, 'POST', data),
-    toggleMembership: (id, data = null) =>
-      request(`/groups/${encodeURIComponent(id)}/toggle_membership/`, 'POST', data),
+    members: (id) => request(`/groups/${encodeURIComponent(id)}/members/`),
   },
 
   study: {
@@ -68,8 +67,8 @@ export const backendApi = {
   },
 
   profile: {
-    ...createResource('/profile'),
-    me: () => request('/profile/me/'),
+    me: () => request('/users/me/'),
+    updateMe: (data) => request('/users/me/', 'PATCH', data),
   },
 
   schema: {
