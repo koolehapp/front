@@ -50,10 +50,10 @@ export const AuthProvider = ({ children }) => {
     finally { setLoading(false); }
   };
 
-  const loginWithGoogle = useCallback(async (code) => {
+  const completeGoogleLogin = useCallback(async (payload) => {
     setLoading(true);
     try {
-      const data = await backendApi.auth.google({ code });
+      const data = await backendApi.auth.google(payload);
       if (data.access) {
         localStorage.setItem('access_token', data.access);
         setToken(data.access);
@@ -65,6 +65,15 @@ export const AuthProvider = ({ children }) => {
     finally { setLoading(false); }
   }, []);
 
+  const loginWithGoogle = useCallback(
+    (credential) => completeGoogleLogin({ credential }),
+    [completeGoogleLogin],
+  );
+  const loginWithGoogleCode = useCallback(
+    (code) => completeGoogleLogin({ code }),
+    [completeGoogleLogin],
+  );
+
   const logout = () => {
     setToken(null);
     localStorage.removeItem('username');
@@ -74,7 +83,16 @@ export const AuthProvider = ({ children }) => {
   const updateUser = (newData) => setUser(prev => ({ ...prev, ...newData }));
 
   return (
-    <AuthContext.Provider value={{ token, user, loading, login, loginWithGoogle, logout, updateUser }}>
+    <AuthContext.Provider value={{
+      token,
+      user,
+      loading,
+      login,
+      loginWithGoogle,
+      loginWithGoogleCode,
+      logout,
+      updateUser,
+    }}>
       {children}
     </AuthContext.Provider>
   );

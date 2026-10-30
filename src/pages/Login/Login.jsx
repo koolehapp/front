@@ -1,4 +1,4 @@
-import { useState, useContext, useEffect, useCallback, useRef } from 'react';
+import { useState, useContext, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
@@ -8,112 +8,134 @@ import styles from './Login.module.css';
 
 const GOOGLE_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+let googleIdentityScriptPromise;
 
-const loadGoogleIdentityServices = () => new Promise((resolve, reject) => {
-  if (window.google?.accounts?.oauth2) {
-    resolve(window.google);
-    return;
-  }
+const loadGoogleIdentityServices = () => {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (googleIdentityScriptPromise) return googleIdentityScriptPromise;
 
-  let script = document.querySelector(`script[src="${GOOGLE_SCRIPT_URL}"]`);
-  const isNewScript = !script;
-  if (!script) {
+  const scriptPromise = new Promise((resolve, reject) => {
+    let script = document.getElementById('google-oauth');
+    const handleLoad = () => {
+      if (window.google?.accounts?.id) {
+        resolve();
+      } else {
+        reject(new Error('کتابخانه ورود گوگل بارگذاری نشد.'));
+      }
+    };
+    const handleError = () => reject(new Error('بارگذاری سرویس گوگل انجام نشد.'));
+
+    if (script) {
+      script.addEventListener('load', handleLoad, { once: true });
+      script.addEventListener('error', handleError, { once: true });
+      return;
+    }
+
     script = document.createElement('script');
+    script.id = 'google-oauth';
     script.src = GOOGLE_SCRIPT_URL;
     script.async = true;
     script.defer = true;
-  }
+    script.addEventListener('load', handleLoad, { once: true });
+    script.addEventListener('error', handleError, { once: true });
+    document.head.appendChild(script);
+  });
 
-  if (script.dataset.gisLoaded === 'true') {
-    if (window.google?.accounts?.oauth2) {
-      resolve(window.google);
-    } else {
-      reject(new Error('بارگذاری ورود گوگل ناموفق بود'));
-    }
-    return;
-  }
-  script.addEventListener('load', () => {
-    script.dataset.gisLoaded = 'true';
-    if (window.google?.accounts?.oauth2) {
-      resolve(window.google);
-    } else {
-      reject(new Error('بارگذاری ورود گوگل ناموفق بود'));
-    }
-  }, { once: true });
-  script.addEventListener('error', () => reject(new Error('بارگذاری ورود گوگل ناموفق بود')), { once: true });
-  if (isNewScript) document.head.appendChild(script);
-});
+  googleIdentityScriptPromise = scriptPromise.catch((loadError) => {
+    googleIdentityScriptPromise = undefined;
+    throw loadError;
+  });
+  return googleIdentityScriptPromise;
+};
 
 export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [googleReady, setGoogleReady] = useState(false);
-  const googleCodeClientRef = useRef(null);
-  const googleRequestInFlight = useRef(false);
+  const [googleError, setGoogleError] = useState('');
 
-  const { login, loginWithGoogle } = useContext(AuthContext);
+  const { login, loginWithGoogle, loginWithGoogleCode } = useContext(AuthContext);
   const { showToast } = useToast();
   const navigate = useNavigate();
 
-  const handleGoogleCallback = useCallback(async ({ code, error: googleError }) => {
-    if (googleError) {
-      setError(googleError === 'access_denied' ? 'ورود با گوگل لغو شد' : 'ورود با گوگل ناموفق بود');
-      return;
-    }
-    if (!code) return;
-    if (googleRequestInFlight.current) return;
-
-    setError('');
-    googleRequestInFlight.current = true;
+  const handleGoogleCredential = useCallback(async (response) => {
     setLoading(true);
+    setGoogleError('');
     try {
-      const result = await loginWithGoogle(code);
-      if (result.success) {
-        showToast('ورود با گوگل موفق بود', 'success');
-        navigate('/');
-      } else {
-        setError(result.error);
-      }
-    } catch {
-      setError('خطا در ورود با گوگل');
+      if (!response?.credential) throw new Error('توکن ورود گوگل دریافت نشد.');
+      const result = await loginWithGoogle(response.credential);
+      if (!result.success) throw new Error(result.error || 'ورود با گوگل انجام نشد.');
+      showToast('ورود با گوگل موفق بود', 'success');
+      navigate('/');
+    } catch (loginError) {
+      setGoogleError(loginError.message || 'ورود با گوگل انجام نشد.');
     } finally {
-      googleRequestInFlight.current = false;
       setLoading(false);
     }
   }, [loginWithGoogle, showToast, navigate]);
 
-  const requestGoogleCode = () => {
-    setError('');
+  const handleGoogleCode = useCallback(async (response) => {
+    setLoading(true);
+    setGoogleError('');
     try {
-      googleCodeClientRef.current?.requestCode();
-    } catch {
-      setError('باز کردن پنجرهٔ ورود گوگل ناموفق بود');
+      if (!response?.code) throw new Error('کد ورود گوگل دریافت نشد.');
+      const result = await loginWithGoogleCode(response.code);
+      if (!result.success) throw new Error(result.error || 'ورود با گوگل انجام نشد.');
+      showToast('ورود با گوگل موفق بود', 'success');
+      navigate('/');
+    } catch (loginError) {
+      setGoogleError(loginError.message || 'ورود با گوگل انجام نشد.');
+    } finally {
+      setLoading(false);
     }
-  };
+  }, [loginWithGoogleCode, showToast, navigate]);
+
+  const openGoogleLogin = useCallback(async () => {
+    if (!GOOGLE_CLIENT_ID) {
+      setGoogleError('برای ورود با گوگل، VITE_GOOGLE_CLIENT_ID را در تنظیمات فرانت‌اند وارد کنید.');
+      return;
+    }
+    setGoogleError('');
+    try {
+      await loadGoogleIdentityServices();
+      if (!window.google?.accounts?.oauth2) {
+        throw new Error('سرویس ورود گوگل آماده نیست؛ چند لحظه دیگر دوباره امتحان کن.');
+      }
+      window.google.accounts.oauth2.initCodeClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: 'openid email profile',
+        ux_mode: 'popup',
+        callback: handleGoogleCode,
+        error_callback: () => setGoogleError('ورود گوگل لغو شد یا پنجرهٔ آن باز نشد.'),
+      }).requestCode();
+    } catch (loginError) {
+      setGoogleError(loginError.message || 'بارگذاری سرویس گوگل انجام نشد.');
+    }
+  }, [handleGoogleCode]);
 
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
 
-    let active = true;
+    let isActive = true;
     loadGoogleIdentityServices()
-      .then((google) => {
-        if (!active) return;
-        googleCodeClientRef.current = google.accounts.oauth2.initCodeClient({
+      .then(() => {
+        if (!isActive) return;
+        window.google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
-          scope: 'openid email profile',
-          ux_mode: 'popup',
-          callback: handleGoogleCallback,
+          callback: handleGoogleCredential,
+          use_fedcm_for_prompt: true,
         });
-        setGoogleReady(true);
+        window.google.accounts.id.prompt();
       })
-      .catch((err) => {
-        if (active) setError(err.message);
+      .catch((loadError) => {
+        if (isActive) setGoogleError(loadError.message || 'بارگذاری سرویس گوگل انجام نشد؛ با نام کاربری وارد شو.');
       });
 
-    return () => { active = false; };
-  }, [handleGoogleCallback]);
+    return () => {
+      isActive = false;
+    };
+  }, [handleGoogleCredential]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -176,15 +198,16 @@ export default function Login() {
 
       <hr className={styles.divider} />
 
-      <div className={styles.google_button_container} aria-busy={!googleReady || loading}>
+      <div className={styles.google_button_container} aria-busy={loading}>
         <button
           className={styles.google_button}
           type="button"
-          onClick={requestGoogleCode}
-          disabled={!googleReady || loading}
+          onClick={openGoogleLogin}
+          disabled={loading || !GOOGLE_CLIENT_ID}
         >
-          ورود با گوگل
+          ادامه با گوگل
         </button>
+        {googleError && <span className={styles.google_error} role="status">{googleError}</span>}
       </div>
 
       <div className={styles.links}>
