@@ -61,20 +61,10 @@
   font-size: 1.05rem;
 }
 
-.google_btn {
+.google_button_container {
   width: min(100%, 320px);
   margin: 0 auto;
   min-height: 48px;
-}
-
-.google_btn > span {
-  gap: 10px;
-}
-
-.google_mark {
-  color: #4285f4;
-  font-family: Arial, sans-serif;
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1;
+  display: flex;
+  justify-content: center;
 }

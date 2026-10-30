@@ -42,7 +42,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [googleReady, setGoogleReady] = useState(false);
-  const googlePromptActive = useRef(false);
+  const googleButtonRef = useRef(null);
   const googleRequestInFlight = useRef(false);
   const submittedGoogleCredentials = useRef(new Set());
 
@@ -52,20 +52,16 @@ export default function Login() {
 
   const handleGoogleCallback = useCallback(async (credential) => {
     if (!credential) {
-      googlePromptActive.current = false;
-      setLoading(false);
       return;
     }
     if (googleRequestInFlight.current) return;
     if (submittedGoogleCredentials.current.has(credential)) {
-      googlePromptActive.current = false;
       setLoading(false);
-      setError('گوگل پاسخ قبلی را دوباره فرستاد. پنجرهٔ ورود را دوباره باز کنید تا پاسخ تازه‌ای دریافت شود.');
       return;
     }
 
+    setError('');
     submittedGoogleCredentials.current.add(credential);
-    googlePromptActive.current = false;
     googleRequestInFlight.current = true;
     setLoading(true);
     try {
@@ -93,9 +89,20 @@ export default function Login() {
         if (!active) return;
         google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
+          ux_mode: 'popup',
           callback: ({ credential }) => {
             if (credential) handleGoogleCallback(credential);
           },
+        });
+        google.accounts.id.renderButton(googleButtonRef.current, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          text: 'signin_with',
+          shape: 'rectangular',
+          logo_alignment: 'left',
+          width: Math.min(320, document.documentElement.clientWidth - 40),
+          locale: 'fa',
         });
         setGoogleReady(true);
       })
@@ -105,33 +112,6 @@ export default function Login() {
 
     return () => { active = false; };
   }, [handleGoogleCallback]);
-
-  const handleGoogleLogin = () => {
-    if (googlePromptActive.current || googleRequestInFlight.current) return;
-
-    setError('');
-    googlePromptActive.current = true;
-    setLoading(true);
-    window.google.accounts.id.prompt((notification) => {
-      const promptUnavailable = notification.isNotDisplayed?.()
-        || notification.isSkippedMoment?.();
-      const promptCancelled = notification.isDismissedMoment?.()
-        && notification.getDismissedReason?.() !== 'credential_returned';
-
-      if (
-        googlePromptActive.current
-        && !googleRequestInFlight.current
-        && (promptUnavailable || promptCancelled)
-      ) {
-        googlePromptActive.current = false;
-        setLoading(false);
-
-        if (promptUnavailable) {
-          setError('گوگل پنجرهٔ ورود را نمایش نداد. دوباره تلاش کنید یا از حساب گوگل خارج و وارد شوید.');
-        }
-      }
-    });
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -194,18 +174,11 @@ export default function Login() {
 
       <hr className={styles.divider} />
 
-      <Button
-        variant="outline"
-        fullWidth={false}
-        className={styles.google_btn}
-        onClick={handleGoogleLogin}
-        disabled={loading || !googleReady}
-        loading={loading}
-        aria-label="ورود با حساب گوگل"
-      >
-        <span className={styles.google_mark} aria-hidden="true">G</span>
-        ورود با حساب گوگل
-      </Button>
+      <div
+        ref={googleButtonRef}
+        className={styles.google_button_container}
+        aria-busy={!googleReady || loading}
+      />
 
       <div className={styles.links}>
         <Link to="/forgot-password" className={styles.link}>
