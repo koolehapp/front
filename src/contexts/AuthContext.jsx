@@ -50,10 +50,10 @@ export const AuthProvider = ({ children }) => {
     finally { setLoading(false); }
   };
 
-  const loginWithGoogle = useCallback(async (credential) => {
+  const loginWithGoogle = useCallback(async (code) => {
     setLoading(true);
     try {
-      const data = await backendApi.auth.google({ credential });
+      const data = await backendApi.auth.google({ code });
       if (data.access) {
         localStorage.setItem('access_token', data.access);
         setToken(data.access);

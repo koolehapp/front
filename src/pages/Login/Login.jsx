@@ -10,7 +10,7 @@ const GOOGLE_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 const loadGoogleIdentityServices = () => new Promise((resolve, reject) => {
-  if (window.google?.accounts?.id) {
+  if (window.google?.accounts?.oauth2) {
     resolve(window.google);
     return;
   }
@@ -24,13 +24,21 @@ const loadGoogleIdentityServices = () => new Promise((resolve, reject) => {
     script.defer = true;
   }
 
-  if (script.dataset.gisLoaded === 'true' && window.google?.accounts?.id) {
-    resolve(window.google);
+  if (script.dataset.gisLoaded === 'true') {
+    if (window.google?.accounts?.oauth2) {
+      resolve(window.google);
+    } else {
+      reject(new Error('بارگذاری ورود گوگل ناموفق بود'));
+    }
     return;
   }
   script.addEventListener('load', () => {
     script.dataset.gisLoaded = 'true';
-    resolve(window.google);
+    if (window.google?.accounts?.oauth2) {
+      resolve(window.google);
+    } else {
+      reject(new Error('بارگذاری ورود گوگل ناموفق بود'));
+    }
   }, { once: true });
   script.addEventListener('error', () => reject(new Error('بارگذاری ورود گوگل ناموفق بود')), { once: true });
   if (isNewScript) document.head.appendChild(script);
@@ -42,30 +50,26 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [googleReady, setGoogleReady] = useState(false);
-  const googleButtonRef = useRef(null);
+  const googleCodeClientRef = useRef(null);
   const googleRequestInFlight = useRef(false);
-  const submittedGoogleCredentials = useRef(new Set());
 
   const { login, loginWithGoogle } = useContext(AuthContext);
   const { showToast } = useToast();
   const navigate = useNavigate();
 
-  const handleGoogleCallback = useCallback(async (credential) => {
-    if (!credential) {
+  const handleGoogleCallback = useCallback(async ({ code, error: googleError }) => {
+    if (googleError) {
+      setError(googleError === 'access_denied' ? 'ورود با گوگل لغو شد' : 'ورود با گوگل ناموفق بود');
       return;
     }
+    if (!code) return;
     if (googleRequestInFlight.current) return;
-    if (submittedGoogleCredentials.current.has(credential)) {
-      setLoading(false);
-      return;
-    }
 
     setError('');
-    submittedGoogleCredentials.current.add(credential);
     googleRequestInFlight.current = true;
     setLoading(true);
     try {
-      const result = await loginWithGoogle(credential);
+      const result = await loginWithGoogle(code);
       if (result.success) {
         showToast('ورود با گوگل موفق بود', 'success');
         navigate('/');
@@ -80,6 +84,15 @@ export default function Login() {
     }
   }, [loginWithGoogle, showToast, navigate]);
 
+  const requestGoogleCode = () => {
+    setError('');
+    try {
+      googleCodeClientRef.current?.requestCode();
+    } catch {
+      setError('باز کردن پنجرهٔ ورود گوگل ناموفق بود');
+    }
+  };
+
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
 
@@ -87,22 +100,11 @@ export default function Login() {
     loadGoogleIdentityServices()
       .then((google) => {
         if (!active) return;
-        google.accounts.id.initialize({
+        googleCodeClientRef.current = google.accounts.oauth2.initCodeClient({
           client_id: GOOGLE_CLIENT_ID,
+          scope: 'openid email profile',
           ux_mode: 'popup',
-          callback: ({ credential }) => {
-            if (credential) handleGoogleCallback(credential);
-          },
-        });
-        google.accounts.id.renderButton(googleButtonRef.current, {
-          type: 'standard',
-          theme: 'outline',
-          size: 'large',
-          text: 'signin_with',
-          shape: 'rectangular',
-          logo_alignment: 'left',
-          width: Math.min(320, document.documentElement.clientWidth - 40),
-          locale: 'fa',
+          callback: handleGoogleCallback,
         });
         setGoogleReady(true);
       })
@@ -174,11 +176,16 @@ export default function Login() {
 
       <hr className={styles.divider} />
 
-      <div
-        ref={googleButtonRef}
-        className={styles.google_button_container}
-        aria-busy={!googleReady || loading}
-      />
+      <div className={styles.google_button_container} aria-busy={!googleReady || loading}>
+        <button
+          className={styles.google_button}
+          type="button"
+          onClick={requestGoogleCode}
+          disabled={!googleReady || loading}
+        >
+          ورود با گوگل
+        </button>
+      </div>
 
       <div className={styles.links}>
         <Link to="/forgot-password" className={styles.link}>
