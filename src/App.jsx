@@ -13,6 +13,7 @@ import AssignmentsPage from './pages/AssignmentsPage/AssignmentsPage';
 import ProfilePage from './pages/ProfilePage/ProfilePage';
 import DeckEdit from './pages/DeckEdit/DeckEdit';
 import Study from './pages/Study/Study';
+import ResourcesPage from './pages/ResourcesPage/ResourcesPage';
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
               <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
                 <Route path="/" element={<DashboardHome />} />
                 <Route path="/groups" element={<GroupsPage />} />
+                <Route path="/resources" element={<ResourcesPage />} />
                 <Route path="/assignments" element={<AssignmentsPage />} />
                 <Route path="/profile" element={<ProfilePage />} />
               </Route>

@@ -3,7 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { AuthContext } from '../../contexts/AuthContext';
 import styles from './PageHeader.module.css';
 
-const titles = { '/': 'دسته کارت‌های من', '/groups': 'گروه‌ها', '/assignments': 'تکالیف', '/profile': 'پروفایل من', '/study': 'مرور' };
+const titles = { '/': 'دسته کارت‌های من', '/groups': 'گروه‌ها', '/resources': 'منابع آموزشی', '/assignments': 'تکالیف', '/profile': 'پروفایل من', '/study': 'مرور' };
 export default function PageHeader() {
   const { pathname } = useLocation();
   const { user } = useContext(AuthContext);

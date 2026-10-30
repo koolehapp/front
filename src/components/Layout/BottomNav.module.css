@@ -16,10 +16,10 @@
   background: none;
   border: none;
   color: var(--duo-text);
-  font-size: 1.2rem;
+  font-size: 1.05rem;
   text-decoration: none;
   cursor: pointer;
-  padding: 4px 12px;
+  padding: 4px 8px;
   border-radius: 12px;
 }
 .item span { font-size: 0.7rem; }

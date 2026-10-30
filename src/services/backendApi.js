@@ -56,6 +56,25 @@ export const backendApi = {
     leave: (id, data = null) =>
       request(`/groups/${encodeURIComponent(id)}/leave/`, 'POST', data),
     members: (id) => request(`/groups/${encodeURIComponent(id)}/members/`),
+    manageMember: (id, membershipId, data) =>
+      request(`/groups/${encodeURIComponent(id)}/members/${encodeURIComponent(membershipId)}/`, 'PATCH', data),
+    removeMember: (id, membershipId) =>
+      request(`/groups/${encodeURIComponent(id)}/members/${encodeURIComponent(membershipId)}/`, 'DELETE'),
+    invitations: (id) => request(`/groups/${encodeURIComponent(id)}/invitations/`),
+    createInvitation: (id, data) =>
+      request(`/groups/${encodeURIComponent(id)}/invitations/`, 'POST', data),
+  },
+
+  invitations: {
+    ...createResource('/invitations'),
+    accept: (id) => request(`/invitations/${encodeURIComponent(id)}/accept/`, 'POST', {}),
+    revoke: (id) => request(`/invitations/${encodeURIComponent(id)}/revoke/`, 'POST', {}),
+  },
+
+  resources: {
+    ...createResource('/resources'),
+    download: (id, preview = false) =>
+      api(`/resources/${encodeURIComponent(id)}/download/${preview ? '?preview=true' : ''}`, 'GET', null, { responseType: 'blob' }),
   },
 
   study: {

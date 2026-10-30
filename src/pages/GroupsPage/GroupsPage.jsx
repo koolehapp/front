@@ -7,14 +7,15 @@ import GroupMembersModal from '../../components/GroupMembersModal/GroupMembersMo
 import styles from './GroupsPage.module.css';
 
 const GROUP_ACCENTS = ['#1aa0de', '#3fa005', '#f6c400', '#ff8c42', '#ff4b4b'];
+const rows = (data) => (Array.isArray(data) ? data : data?.results || []);
 
 export default function GroupsPage() {
   const [groups, setGroups] = useState([]);
+  const [invitations, setInvitations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [selectedGroup, setSelectedGroup] = useState(null);
   const { showToast } = useToast();
-  // modal state
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({ name: '', description: '', is_public: false });
   const [submitting, setSubmitting] = useState(false);
@@ -22,15 +23,13 @@ export default function GroupsPage() {
   const fetchGroups = useCallback(async () => {
     try {
       const data = await backendApi.groups.list();
-      const normalized = (Array.isArray(data) ? data : data?.results || []).map((g, idx) => ({
-        ...g,
-        accent: GROUP_ACCENTS[idx % GROUP_ACCENTS.length],
-        isMember: g.is_member ?? false,
+      setGroups(rows(data).map((group, index) => ({
+        ...group,
+        accent: GROUP_ACCENTS[index % GROUP_ACCENTS.length],
+        isMember: group.is_member ?? false,
         members: [],
-        membersCount: g.member_count || 0,
-        assignmentsCount: null,
-      }));
-      setGroups(normalized);
+        membersCount: group.member_count || 0,
+      })));
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -38,7 +37,18 @@ export default function GroupsPage() {
     }
   }, [showToast]);
 
-  useEffect(() => { fetchGroups(); }, [fetchGroups]);
+  const fetchInvitations = useCallback(async () => {
+    try {
+      setInvitations(rows(await backendApi.invitations.list()));
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    fetchGroups();
+    fetchInvitations();
+  }, [fetchGroups, fetchInvitations]);
 
   const handleToggleMembership = async (group) => {
     setActionLoading(group.id);
@@ -47,6 +57,7 @@ export default function GroupsPage() {
       await backendApi.groups[endpoint](group.id);
       showToast(group.isMember ? 'از گروه خارج شدی' : 'عضویت انجام شد', 'success');
       await fetchGroups();
+      if (group.isMember) setSelectedGroup(null);
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -56,10 +67,35 @@ export default function GroupsPage() {
 
   const openMembers = async (group) => {
     try {
+      const latestGroup = await backendApi.groups.retrieve(group.id);
       const members = await groupService.getGroupMembers(group.id);
-      setSelectedGroup({ ...group, members: Array.isArray(members) ? members : [] });
+      const isManager = ['owner', 'admin'].includes(latestGroup.current_role);
+      const invitationsForGroup = isManager
+        ? rows(await backendApi.groups.invitations(group.id))
+        : [];
+      setSelectedGroup({
+        ...group,
+        ...latestGroup,
+        isMember: true,
+        accent: group.accent,
+        members: rows(members),
+        invitations: invitationsForGroup,
+      });
     } catch (err) {
       showToast(err.message, 'error');
+    }
+  };
+
+  const acceptInvitation = async (invitation) => {
+    setActionLoading(invitation.id);
+    try {
+      await backendApi.invitations.accept(invitation.id);
+      showToast('عضویت در گروه انجام شد', 'success');
+      await Promise.all([fetchInvitations(), fetchGroups()]);
+    } catch (err) {
+      showToast(err.message, 'error');
+    } finally {
+      setActionLoading(null);
     }
   };
 
@@ -70,24 +106,22 @@ export default function GroupsPage() {
 
   const closeModal = () => setShowModal(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!formData.name) {
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (!formData.name.trim()) {
       showToast('لطفاً نام گروه را وارد کنید', 'error');
       return;
     }
     setSubmitting(true);
     try {
       await backendApi.groups.create({
-        name: formData.name,
+        name: formData.name.trim(),
+        description: formData.description.trim(),
         is_public: formData.is_public,
       });
       showToast('گروه جدید ایجاد شد', 'success');
-      if (formData.description.trim()) {
-        showToast('ذخیره توضیح گروه در API فعلی پشتیبانی نمی‌شود', 'error');
-      }
       closeModal();
-      fetchGroups();
+      await fetchGroups();
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
@@ -104,6 +138,7 @@ export default function GroupsPage() {
           group={selectedGroup}
           onClose={() => setSelectedGroup(null)}
           onToggleMembership={handleToggleMembership}
+          onRefresh={() => openMembers(selectedGroup)}
           membershipLoading={actionLoading === selectedGroup.id}
         />
       )}
@@ -113,13 +148,36 @@ export default function GroupsPage() {
         <Button size="sm" fullWidth={false} variant="primary" onClick={openModal}>➕ گروه جدید</Button>
       </div>
 
-      {groups.length === 0 ? (
+      {invitations.filter((invitation) => invitation.status === 'pending').length > 0 && (
+        <section className={styles.invitations}>
+          <h3>دعوت‌های دریافتی</h3>
+          {invitations.filter((invitation) => invitation.status === 'pending').map((invitation) => (
+            <div className={styles.invitation} key={invitation.id}>
+              <div>
+                <strong>{invitation.group_name}</strong>
+                {invitation.group_description && <p>{invitation.group_description}</p>}
+                <small>دعوت از @{invitation.invited_by || 'کاربر حذف‌شده'}</small>
+              </div>
+              <Button
+                size="sm"
+                fullWidth={false}
+                loading={actionLoading === invitation.id}
+                onClick={() => acceptInvitation(invitation)}
+              >
+                پذیرش
+              </Button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {groups.length === 0 && !invitations.some((invitation) => invitation.status === 'pending') ? (
         <div className={styles.empty}>
-          <p> هنوز عضو هیچ گروهی نیستی</p>
+          <p>هنوز عضو هیچ گروهی نیستی</p>
         </div>
-      ) : (
+      ) : groups.length > 0 ? (
         <div className={styles.grid}>
-          {groups.map(group => (
+          {groups.map((group) => (
             <div key={group.id} className={styles.card}>
               <div className={styles.cardHeader}>
                 <div className={styles.avatar} style={{ backgroundColor: group.accent }}>
@@ -128,41 +186,31 @@ export default function GroupsPage() {
                 <div className={styles.cardInfo}>
                   <h3>{group.name}</h3>
                   <div className={styles.meta}>
-                    <span> {group.membersCount} عضو</span>
-                    {group.assignmentsCount !== null && <span> {group.assignmentsCount} تکلیف</span>}
+                    <span>{group.membersCount} عضو</span>
+                    <span>{group.is_public ? 'عمومی' : 'خصوصی'}</span>
+                    {group.current_role && <span>{group.current_role === 'owner' ? 'مالک' : group.current_role === 'admin' ? 'مدیر' : 'عضو'}</span>}
                   </div>
                 </div>
               </div>
 
-              {group.description && (
-                <p className={styles.description}>{group.description}</p>
-              )}
+              {group.description && <p className={styles.description}>{group.description}</p>}
 
               <div className={styles.cardActions}>
-                {group.is_public && !group.isMember && <Button
-                  size="sm"
-                  variant="primary"
-                  fullWidth={false}
-                  onClick={() => handleToggleMembership(group)}
-                  loading={actionLoading === group.id}
-                >
-                  ✅ عضویت در گروه
-                </Button>}
-                {group.isMember && <Button
-                  size="sm"
-                  variant="outline"
-                  fullWidth={false}
-                  onClick={() => handleToggleMembership(group)}
-                  loading={actionLoading === group.id}
-                >خروج از گروه</Button>}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  fullWidth={false}
-                  onClick={() => openMembers(group)}
-                >
-                   مشاهده اعضا
-                </Button>
+                {group.is_public && !group.isMember && (
+                  <Button size="sm" variant="primary" fullWidth={false} onClick={() => handleToggleMembership(group)} loading={actionLoading === group.id}>
+                    ✅ عضویت در گروه
+                  </Button>
+                )}
+                {group.isMember && group.current_role !== 'owner' && (
+                  <Button size="sm" variant="outline" fullWidth={false} onClick={() => handleToggleMembership(group)} loading={actionLoading === group.id}>
+                    خروج از گروه
+                  </Button>
+                )}
+                {group.isMember && (
+                  <Button size="sm" variant="outline" fullWidth={false} onClick={() => openMembers(group)}>
+                    مشاهده اعضا
+                  </Button>
+                )}
               </div>
             </div>
           ))}
@@ -171,34 +219,20 @@ export default function GroupsPage() {
 
       {showModal && (
         <div className={styles.modalOverlay} onClick={closeModal}>
-          <div className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+          <div className={styles.modalContent} onClick={(event) => event.stopPropagation()}>
             <h3>ایجاد گروه جدید</h3>
             <form onSubmit={handleSubmit}>
               <div className={styles.formGroup}>
-                <label>نام گروه</label>
-                <input
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  required
-                />
+                <label htmlFor="group-name">نام گروه</label>
+                <input id="group-name" type="text" value={formData.name} onChange={(event) => setFormData({ ...formData, name: event.target.value })} required />
               </div>
               <div className={styles.formGroup}>
-                <label>توضیحات</label>
-                <textarea
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  rows={3}
-                />
-                <small>توضیح گروه در API فعلی قابل ذخیره نیست.</small>
+                <label htmlFor="group-description">توضیحات</label>
+                <textarea id="group-description" value={formData.description} onChange={(event) => setFormData({ ...formData, description: event.target.value })} rows={3} maxLength={5000} />
               </div>
               <div className={styles.formGroup}>
                 <label>
-                  <input
-                    type="checkbox"
-                    checked={formData.is_public}
-                    onChange={(e) => setFormData({ ...formData, is_public: e.target.checked })}
-                  />
+                  <input type="checkbox" checked={formData.is_public} onChange={(event) => setFormData({ ...formData, is_public: event.target.checked })} />
                   عمومی
                 </label>
               </div>

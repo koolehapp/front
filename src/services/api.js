@@ -7,7 +7,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const axiosInstance = axios.create({
   baseURL: API_URL,
-  headers: { 'Content-Type': 'application/json' },
   timeout: 10000,
 });
 
@@ -34,9 +33,9 @@ axiosInstance.interceptors.response.use(
   }
 );
 
-export const api = async (endpoint, method = 'GET', data = null) => {
+export const api = async (endpoint, method = 'GET', data = null, config = {}) => {
   try {
-    const response = await axiosInstance({ url: endpoint, method, data });
+    const response = await axiosInstance({ url: endpoint, method, data, ...config });
     if (API_DELAY_MS > 0) {
       await sleep(API_DELAY_MS);
     }

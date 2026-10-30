@@ -210,3 +210,37 @@
   margin-top: 20px;
   justify-content: flex-end;
 }
+
+
+.invitations {
+  margin: 0 0 24px;
+  padding: 18px;
+  border: 1px solid var(--duo-gray);
+  border-radius: 18px;
+  background: var(--duo-bg);
+}
+.invitations h3 {
+  margin: 0 0 12px;
+  color: var(--duo-text);
+}
+.invitation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--duo-gray);
+}
+.invitation p {
+  margin: 6px 0;
+  color: #777;
+}
+.invitation small {
+  color: #888;
+}
+@media (max-width: 640px) {
+  .invitation {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

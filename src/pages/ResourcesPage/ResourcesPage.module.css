@@ -1,0 +1,136 @@
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+  color: var(--duo-text);
+}
+.header {
+  margin-bottom: 20px;
+}
+.header h2 {
+  margin: 0 0 8px;
+}
+.header p {
+  margin: 0;
+  color: #777;
+}
+.panel,
+.card {
+  padding: 20px;
+  border: 1px solid var(--duo-gray);
+  border-radius: 18px;
+  background: var(--duo-bg);
+}
+.panel {
+  margin-bottom: 28px;
+}
+.panel h3,
+.libraryHeader h3 {
+  margin-top: 0;
+}
+.uploadForm,
+.management form {
+  display: grid;
+  gap: 14px;
+}
+.uploadForm label,
+.management label {
+  display: grid;
+  gap: 6px;
+  color: var(--duo-text);
+  font-size: 0.9rem;
+}
+.uploadForm input,
+.uploadForm textarea,
+.uploadForm select,
+.management input,
+.management textarea,
+.management select,
+.searchForm input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--duo-gray);
+  border-radius: 10px;
+  background: var(--duo-bg);
+  color: var(--duo-text);
+}
+.inlineFields {
+  display: flex;
+  gap: 14px;
+}
+.inlineFields label {
+  flex: 1;
+}
+.libraryHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.libraryHeader h3 {
+  margin-bottom: 0;
+}
+.searchForm {
+  display: flex;
+  gap: 8px;
+  width: min(100%, 460px);
+}
+.grid {
+  display: grid;
+  gap: 14px;
+}
+.card {
+  display: grid;
+  gap: 12px;
+}
+.cardHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.cardHeading h4 {
+  margin: 0 0 6px;
+}
+.cardHeading small,
+.card > p {
+  color: #777;
+}
+.card > p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.card a {
+  color: var(--duo-blue);
+  overflow-wrap: anywhere;
+}
+.management {
+  border-top: 1px solid var(--duo-gray);
+  padding-top: 12px;
+  display: grid;
+  gap: 12px;
+}
+.management summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.empty {
+  padding: 20px;
+  text-align: center;
+  color: #888;
+}
+@media (max-width: 640px) {
+  .libraryHeader,
+  .cardHeading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .inlineFields {
+    flex-direction: column;
+  }
+  .searchForm {
+    width: 100%;
+  }
+}
