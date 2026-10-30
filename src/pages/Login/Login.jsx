@@ -1,4 +1,4 @@
-import { useState, useContext, useEffect, useCallback } from 'react';
+import { useState, useContext, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
@@ -42,12 +42,31 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [googleReady, setGoogleReady] = useState(false);
+  const googlePromptActive = useRef(false);
+  const googleRequestInFlight = useRef(false);
+  const submittedGoogleCredentials = useRef(new Set());
 
   const { login, loginWithGoogle } = useContext(AuthContext);
   const { showToast } = useToast();
   const navigate = useNavigate();
 
   const handleGoogleCallback = useCallback(async (credential) => {
+    if (!credential) {
+      googlePromptActive.current = false;
+      setLoading(false);
+      return;
+    }
+    if (googleRequestInFlight.current) return;
+    if (submittedGoogleCredentials.current.has(credential)) {
+      googlePromptActive.current = false;
+      setLoading(false);
+      setError('گوگل پاسخ قبلی را دوباره فرستاد. پنجرهٔ ورود را دوباره باز کنید تا پاسخ تازه‌ای دریافت شود.');
+      return;
+    }
+
+    submittedGoogleCredentials.current.add(credential);
+    googlePromptActive.current = false;
+    googleRequestInFlight.current = true;
     setLoading(true);
     try {
       const result = await loginWithGoogle(credential);
@@ -60,6 +79,7 @@ export default function Login() {
     } catch {
       setError('خطا در ورود با گوگل');
     } finally {
+      googleRequestInFlight.current = false;
       setLoading(false);
     }
   }, [loginWithGoogle, showToast, navigate]);
@@ -87,10 +107,28 @@ export default function Login() {
   }, [handleGoogleCallback]);
 
   const handleGoogleLogin = () => {
+    if (googlePromptActive.current || googleRequestInFlight.current) return;
+
     setError('');
+    googlePromptActive.current = true;
+    setLoading(true);
     window.google.accounts.id.prompt((notification) => {
-      if (notification.isNotDisplayed()) {
-        setError('گوگل پنجرهٔ ورود را نمایش نداد. دوباره تلاش کنید یا از حساب گوگل خارج و وارد شوید.');
+      const promptUnavailable = notification.isNotDisplayed?.()
+        || notification.isSkippedMoment?.();
+      const promptCancelled = notification.isDismissedMoment?.()
+        && notification.getDismissedReason?.() !== 'credential_returned';
+
+      if (
+        googlePromptActive.current
+        && !googleRequestInFlight.current
+        && (promptUnavailable || promptCancelled)
+      ) {
+        googlePromptActive.current = false;
+        setLoading(false);
+
+        if (promptUnavailable) {
+          setError('گوگل پنجرهٔ ورود را نمایش نداد. دوباره تلاش کنید یا از حساب گوگل خارج و وارد شوید.');
+        }
       }
     });
   };
