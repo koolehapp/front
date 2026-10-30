@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect } from 'react';
+import { createContext, useState, useEffect, useCallback } from 'react';
 import { backendApi } from '../services/backendApi';
 
 export const AuthContext = createContext();
@@ -39,6 +39,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const data = await backendApi.auth.token({ username, password });
       if (data.access) {
+        localStorage.setItem('access_token', data.access);
         setToken(data.access);
         localStorage.setItem('username', username);
         const profile = await fetchProfile();
@@ -49,11 +50,12 @@ export const AuthProvider = ({ children }) => {
     finally { setLoading(false); }
   };
 
-  const loginWithGoogle = async (code) => {
+  const loginWithGoogle = useCallback(async (credential) => {
     setLoading(true);
     try {
-      const data = await backendApi.auth.google({ code });
+      const data = await backendApi.auth.google({ credential });
       if (data.access) {
+        localStorage.setItem('access_token', data.access);
         setToken(data.access);
         const profile = await fetchProfile();
         return { success: true, user: profile };
@@ -61,7 +63,7 @@ export const AuthProvider = ({ children }) => {
       return { success: false, error: 'خطا در ورود با گوگل' };
     } catch (err) { return { success: false, error: err.message }; }
     finally { setLoading(false); }
-  };
+  }, []);
 
   const logout = () => {
     setToken(null);

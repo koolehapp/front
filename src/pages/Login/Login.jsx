@@ -1,26 +1,56 @@
-import { useState, useContext, useEffect, useCallback } from 'react';
+import { useState, useContext, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
 import Input from '../../components/Input/Input';
-import { GOOGLE_AUTH_URL } from '../../utils/constants';
 import styles from './Login.module.css';
+
+const GOOGLE_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
+const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+
+const loadGoogleIdentityServices = () => new Promise((resolve, reject) => {
+  if (window.google?.accounts?.id) {
+    resolve(window.google);
+    return;
+  }
+
+  let script = document.querySelector(`script[src="${GOOGLE_SCRIPT_URL}"]`);
+  const isNewScript = !script;
+  if (!script) {
+    script = document.createElement('script');
+    script.src = GOOGLE_SCRIPT_URL;
+    script.async = true;
+    script.defer = true;
+  }
+
+  if (script.dataset.gisLoaded === 'true' && window.google?.accounts?.id) {
+    resolve(window.google);
+    return;
+  }
+  script.addEventListener('load', () => {
+    script.dataset.gisLoaded = 'true';
+    resolve(window.google);
+  }, { once: true });
+  script.addEventListener('error', () => reject(new Error('بارگذاری ورود گوگل ناموفق بود')), { once: true });
+  if (isNewScript) document.head.appendChild(script);
+});
 
 export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const googleButtonRef = useRef(null);
 
   const { login, loginWithGoogle } = useContext(AuthContext);
   const { showToast } = useToast();
   const navigate = useNavigate();
 
-  const handleGoogleCallback = useCallback(async (code) => {
+  const handleGoogleCallback = useCallback(async (credential) => {
     setLoading(true);
     try {
-      const result = await loginWithGoogle(code);
+      const result = await loginWithGoogle(credential);
       if (result.success) {
         showToast('ورود با گوگل موفق بود', 'success');
         navigate('/');
@@ -35,11 +65,34 @@ export default function Login() {
   }, [loginWithGoogle, showToast, navigate]);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get('code');
-    if (code) {
-      handleGoogleCallback(code);
-    }
+    if (!GOOGLE_CLIENT_ID) return;
+
+    let active = true;
+    loadGoogleIdentityServices()
+      .then((google) => {
+        if (!active || !googleButtonRef.current) return;
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: ({ credential }) => {
+            if (credential) handleGoogleCallback(credential);
+          },
+        });
+        google.accounts.id.renderButton(googleButtonRef.current, {
+          type: 'standard',
+          theme: 'outline',
+          size: 'large',
+          text: 'signin_with',
+          shape: 'pill',
+          logo_alignment: 'left',
+          locale: 'fa',
+          width: 280,
+        });
+      })
+      .catch((err) => {
+        if (active) setError(err.message);
+      });
+
+    return () => { active = false; };
   }, [handleGoogleCallback]);
 
   const handleSubmit = async (e) => {
@@ -62,16 +115,16 @@ export default function Login() {
     }
   };
 
-  const handleGoogleLogin = () => {
-    window.location.href = GOOGLE_AUTH_URL;
-  };
-
   return (
     <div className={styles.container}>
       <h1 className={styles.title}>Quizlab</h1>
       <p className={styles.subtitle}>یادگیری با جعبه لایتنر</p>
 
-      {error && <div className={styles.error}>{error}</div>}
+      {(error || !GOOGLE_CLIENT_ID) && (
+        <div className={styles.error}>
+          {error || 'تنظیم شناسهٔ ورود گوگل در فرانت انجام نشده است'}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className={styles.form}>
         <Input
@@ -103,13 +156,11 @@ export default function Login() {
 
       <hr className={styles.divider} />
 
-      <Button
-        variant="outline"
-        onClick={handleGoogleLogin}
-        className={styles.google_btn}
-      >
-        ورود با حساب گوگل
-      </Button>
+      <div
+        className={`${styles.google_btn} ${loading ? styles.google_btn_loading : ''}`}
+        ref={googleButtonRef}
+        aria-label="ورود با حساب گوگل"
+      />
 
       <div className={styles.links}>
         <Link to="/forgot-password" className={styles.link}>
