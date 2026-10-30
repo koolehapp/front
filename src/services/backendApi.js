@@ -25,7 +25,7 @@ const createResource = (basePath) => ({
 
 export const backendApi = {
   auth: {
-    token: (credentials) => request('/auth/token/', 'POST', credentials),
+    token: (credentials) => request('/auth-token/', 'POST', credentials),
     google: (payload) => request('/auth/google/', 'POST', payload),
   },
 
