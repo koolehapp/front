@@ -62,13 +62,19 @@
 }
 
 .google_btn {
-  display: flex;
-  justify-content: center;
-  min-height: 44px;
+  width: min(100%, 320px);
   margin: 0 auto;
+  min-height: 48px;
 }
 
-.google_btn_loading {
-  pointer-events: none;
-  opacity: 0.6;
+.google_btn > span {
+  gap: 10px;
+}
+
+.google_mark {
+  color: #4285f4;
+  font-family: Arial, sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1;
 }

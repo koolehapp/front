@@ -1,4 +1,4 @@
-import { useState, useContext, useEffect, useCallback, useRef } from 'react';
+import { useState, useContext, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { AuthContext } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
@@ -41,7 +41,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const googleButtonRef = useRef(null);
+  const [googleReady, setGoogleReady] = useState(false);
 
   const { login, loginWithGoogle } = useContext(AuthContext);
   const { showToast } = useToast();
@@ -70,23 +70,14 @@ export default function Login() {
     let active = true;
     loadGoogleIdentityServices()
       .then((google) => {
-        if (!active || !googleButtonRef.current) return;
+        if (!active) return;
         google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
           callback: ({ credential }) => {
             if (credential) handleGoogleCallback(credential);
           },
         });
-        google.accounts.id.renderButton(googleButtonRef.current, {
-          type: 'standard',
-          theme: 'outline',
-          size: 'large',
-          text: 'signin_with',
-          shape: 'pill',
-          logo_alignment: 'left',
-          locale: 'fa',
-          width: 280,
-        });
+        setGoogleReady(true);
       })
       .catch((err) => {
         if (active) setError(err.message);
@@ -94,6 +85,15 @@ export default function Login() {
 
     return () => { active = false; };
   }, [handleGoogleCallback]);
+
+  const handleGoogleLogin = () => {
+    setError('');
+    window.google.accounts.id.prompt((notification) => {
+      if (notification.isNotDisplayed()) {
+        setError('گوگل پنجرهٔ ورود را نمایش نداد. دوباره تلاش کنید یا از حساب گوگل خارج و وارد شوید.');
+      }
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -156,11 +156,18 @@ export default function Login() {
 
       <hr className={styles.divider} />
 
-      <div
-        className={`${styles.google_btn} ${loading ? styles.google_btn_loading : ''}`}
-        ref={googleButtonRef}
+      <Button
+        variant="outline"
+        fullWidth={false}
+        className={styles.google_btn}
+        onClick={handleGoogleLogin}
+        disabled={loading || !googleReady}
+        loading={loading}
         aria-label="ورود با حساب گوگل"
-      />
+      >
+        <span className={styles.google_mark} aria-hidden="true">G</span>
+        ورود با حساب گوگل
+      </Button>
 
       <div className={styles.links}>
         <Link to="/forgot-password" className={styles.link}>
