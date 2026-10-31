@@ -171,11 +171,13 @@ export default function GroupsPage() {
         </section>
       )}
 
-      {groups.length === 0 && !invitations.some((invitation) => invitation.status === 'pending') ? (
+      {groups.length === 0 && !invitations.some((invitation) => invitation.status === 'pending') && (
         <div className={styles.empty}>
           <p>هنوز عضو هیچ گروهی نیستی</p>
         </div>
-      ) : groups.length > 0 ? (
+      )}
+
+      {groups.length > 0 && (
         <div className={styles.grid}>
           {groups.map((group) => (
             <div key={group.id} className={styles.card}>
