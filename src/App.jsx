@@ -32,6 +32,7 @@ function App() {
                 <Route path="/profile" element={<ProfilePage />} />
               </Route>
               <Route path="/deck/new" element={<ProtectedRoute><DeckEdit /></ProtectedRoute>} />
+              <Route path="/deck/:code" element={<ProtectedRoute><DeckEdit /></ProtectedRoute>} />
               <Route path="/deck/:code/edit" element={<ProtectedRoute><DeckEdit /></ProtectedRoute>} />
               <Route path="/study/:code?" element={<ProtectedRoute><Study /></ProtectedRoute>} />
               <Route path="*" element={<Navigate to="/" replace />} />

@@ -35,6 +35,29 @@
   font-weight: bold;
 }
 
+.deckTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pencil {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--duo-text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.pencil:hover { background: var(--duo-gray); }
+.pencil svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
 .description {
   margin: 0 0 16px 0;
   color: #666;

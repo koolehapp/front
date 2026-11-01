@@ -262,3 +262,6 @@
   margin-top: 20px;
   justify-content: flex-end;
 }
+.modalContent { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.description, .cardHeader h3 { overflow-wrap: anywhere; white-space: pre-wrap; }
+body:global(.dark-theme) .description { color: var(--duo-text); }

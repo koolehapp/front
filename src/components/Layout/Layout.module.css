@@ -4,6 +4,7 @@
 }
 .mainArea {
   flex: 1;
+  min-width: 0;
   margin-right: 260px; /* برای سایدبار fixed */
   display: flex;
   flex-direction: column;
@@ -15,6 +16,10 @@
   max-width: 1200px;
   margin: 0 auto;
   width: 100%;
+}
+.deckContent {
+  max-width: none;
+  margin: 0;
 }
 @media (max-width: 900px) {
   .mainArea {

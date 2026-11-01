@@ -158,3 +158,53 @@
     align-items: flex-start;
   }
 }
+.page { min-height: 100vh; padding: 28px 16px; background: var(--duo-body); color: var(--duo-text); }
+.loadingPage { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--duo-body); color: var(--duo-text); }
+.loadingMessage { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.loadingMessage p { margin: 0; color: var(--duo-text); }
+.page .modalContent { margin: 0 auto; max-height: none; overflow: visible; box-shadow: none; }
+.cardsPanel { width: min(1120px, 100%); margin: 0 auto; }
+.cardsHeader { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; margin-bottom: 10px; gap: 8px; }
+.cardsHeader .title { font-size: clamp(1rem, 3.5vw, 1.35rem); }
+.cardsHeader button { margin-bottom: var(--button-depth-outline); }
+.cardsHeader > :last-child { justify-self: end; }
+.deckName { justify-self: center; text-align: center; color: var(--duo-text); font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.cardsOnly { margin: 0; padding: 20px; border: 2px solid var(--duo-gray); border-radius: 20px; background: var(--duo-bg); }
+.cardsOnly .form fieldset { gap: 9px; }
+.cardsOnly .form label { gap: 5px; }
+.cardsOnly .form textarea { padding: 8px 10px; }
+.cardsOnly .form button { margin-top: 0; }
+.title { font-size: 1.35rem; }
+.form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: 10px; }
+.form label { display: grid; gap: 8px; }
+.form input:not([type='checkbox']), .form textarea { width: 100%; min-width: 0; border: 1px solid var(--duo-gray); border-radius: 10px; padding: 5px 12px; background: var(--duo-bg); color: var(--duo-text); font: inherit; font-size: 1rem; line-height: 1.868; }
+.form textarea { resize: vertical; min-height: 40px; overflow-y: hidden; }
+.form .check { display: flex; align-items: center; gap: 8px; }
+.form .categories { border: 1px solid var(--duo-gray); padding: 14px; border-radius: 12px; }
+.cardContent p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cardContent { min-width: 0; }
+.cardContent summary { cursor: pointer; color: var(--duo-blue); }
+.cardActions { display: flex; gap: 8px; flex-wrap: wrap; }
+.error { padding: 16px; border: 1px solid var(--duo-red); border-radius: 12px; margin-block: 12px; overflow-wrap: anywhere; }
+.emptyCards { color: var(--duo-text); }
+.cardList { max-height: none; }
+.cardsWorkspace { display: grid; gap: 20px; margin-bottom: 16px; }
+.cardsWorkspace > section { min-width: 0; }
+.cardsWorkspace .existingCards { padding: 14px 0 0; border: 1px solid var(--duo-gray); border-radius: 16px; overflow: hidden; }
+.cardsWorkspace .existingCards h2 { margin: 0 14px 12px; font-size: 1rem; font-weight: 500; }
+.cardsWorkspace .cardList { margin-bottom: 0; max-height: min(60vh, 640px); overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; }
+.cardFormActions { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.cardFormActions > button { flex: 1 1 160px; margin-top: 0; }
+.cardsOnly .cardFormActions > button { margin-bottom: var(--button-depth); }
+@media (min-width: 960px) {
+  .cardsWorkspace { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); align-items: start; gap: 32px; }
+  .cardsWorkspace .cardList { max-height: calc(100dvh - 190px); }
+}
+@media (max-width: 640px) { .cardItem { align-items: stretch; flex-direction: column; } .header { flex-wrap: wrap; } }
+.existingCards .cardItem { width: 100%; margin: 0; padding: 8px 10px; min-height: 48px; border: 0; border-top: 1px solid var(--duo-gray); border-radius: 0; flex-direction: row; align-items: center; gap: 8px; background: transparent; }
+.compactCardContent { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 10px; font-size: .85rem; }
+.cardQuestion, .answerToggle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.answerToggle { min-width: 0; width: 100%; border: 0; background: transparent; color: var(--duo-blue); padding: 5px 0; text-align: start; font: inherit; cursor: pointer; }
+.answerRevealed { color: var(--duo-text); }
+.existingCards .cardActions { flex-wrap: nowrap; gap: 6px; flex-shrink: 0; }
+.existingCards .cardIconButton { width: 30px; height: 30px; min-width: 30px; padding: 6px; margin: 0 0 3px; border-radius: 8px; }

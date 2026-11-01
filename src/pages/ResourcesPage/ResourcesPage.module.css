@@ -134,3 +134,14 @@
     width: 100%;
   }
 }
+.searchForm { width: 100%; display: flex; flex-wrap: wrap; align-items: end; }
+.searchForm > input { flex: 1 1 220px; }
+.searchForm label { display: grid; gap: 6px; flex: 1 1 150px; }
+.searchForm select { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--duo-gray); background: var(--duo-bg); color: var(--duo-text); }
+.searchForm .checkbox { display: flex; align-items: center; gap: 8px; }
+.searchForm .checkbox input { width: auto; }
+.libraryHeader { align-items: stretch; flex-direction: column; }
+.preview { padding-top: 12px; }
+.preview img { max-width: 100%; max-height: 480px; object-fit: contain; border-radius: 10px; }
+.card { min-width: 0; overflow-wrap: anywhere; }
+.header p, .cardHeading small, .card > p { color: color-mix(in srgb, var(--duo-text) 75%, transparent); }

@@ -82,8 +82,8 @@
   width: 100%;
 }
 
-.halfWidth {
-  width: 50%;
+.autoWidth {
+  width: auto;
 }
 
 .spinner {

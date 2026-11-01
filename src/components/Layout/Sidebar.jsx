@@ -11,7 +11,7 @@ export default function Sidebar() {
   const handleLogout = () => { logout(); navigate('/login'); };
   return (
     <aside className={styles.sidebar}>
-      <div className={styles.logo}>QuizLab</div>
+      <div className={styles.logo}>Kooleh</div>
       <nav className={styles.nav}>
         <NavLink to="/" className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}>🏠 خانه</NavLink>
         <NavLink to="/groups" className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}>👥 گروه‌ها</NavLink>

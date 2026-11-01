@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useState, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApi } from '../../hooks/useApi';
 import { useToast } from '../../hooks/useToast';
 import Button from '../Button/Button';
+import { AuthContext } from '../../contexts/AuthContext';
+import { isDeckOwner } from '../../utils/access';
 import styles from './DeckCard.module.css';
 
 export default function DeckCard({ deck, onToggleFollow }) {
-  const [isFollowing, setIsFollowing] = useState(deck.is_following);
+  const { user } = useContext(AuthContext);
+  const isFollowing = deck.is_following;
   const [loading, setLoading] = useState(false);
   const [navLoading, setNavLoading] = useState('');
   const navigate = useNavigate();
@@ -16,10 +19,9 @@ export default function DeckCard({ deck, onToggleFollow }) {
   const handleToggleFollow = async () => {
     setLoading(true);
     try {
-      await request(`/decks/${deck.code}/toggle_follow/`, 'POST');
-      setIsFollowing(!isFollowing);
+      const result = await request(`/decks/${deck.code}/toggle_follow/`, 'POST');
       showToast('وضعیت تغییر کرد', 'success');
-      if (onToggleFollow) onToggleFollow(deck.code, !isFollowing);
+      if (onToggleFollow) onToggleFollow(deck.code, result.is_following);
     } catch (error) {
       showToast(error.message, 'error');
     } finally {
@@ -27,12 +29,9 @@ export default function DeckCard({ deck, onToggleFollow }) {
     }
   };
 
-  const handleEdit = () => {
-    setNavLoading('edit');
-    requestAnimationFrame(() => {
-      navigate(`/deck/${deck.code}/edit`);
-    });
-  };
+  const owned = isDeckOwner(deck, user);
+  const handleEdit = () => navigate(owned ? `/deck/${deck.code}/edit?section=details` : `/deck/${deck.code}`);
+  const handleAddCard = () => navigate(`/deck/${deck.code}/edit?section=cards`);
 
   const handleReview = async () => {
     setNavLoading('review');
@@ -63,7 +62,12 @@ export default function DeckCard({ deck, onToggleFollow }) {
           <h3 className={styles.title}>{deck.title}</h3>
           <div className={styles.creator}>توسط {deck.creator || 'ناشناس'}</div>
         </div>
-        <span className={styles.badge}>{deck.card_count} کارت</span>
+        <div className={styles.deckTools}>
+          {owned && <button type="button" className={styles.pencil} onClick={handleEdit} aria-label="ویرایش دسته" title="ویرایش دسته">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+          </button>}
+          <span className={styles.badge}>{deck.card_count} کارت</span>
+        </div>
       </div>
 
       <p className={styles.description}>{deck.description || ''}</p>
@@ -83,10 +87,9 @@ export default function DeckCard({ deck, onToggleFollow }) {
           className={styles.edit_btn}
           variant="outline"
           size="sm"
-          onClick={handleEdit}
-          loading={navLoading === 'edit'}
+          onClick={owned ? handleAddCard : handleEdit}
         >
-          ویرایش
+          {owned ? 'افزودن کارت' : 'مشاهده کارت‌ها'}
         </Button>
       </div>
 

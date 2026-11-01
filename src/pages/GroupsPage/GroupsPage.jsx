@@ -4,6 +4,7 @@ import { groupService } from '../../services/groupService';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
 import GroupMembersModal from '../../components/GroupMembersModal/GroupMembersModal';
+import { canEditGroup, canDeleteGroup } from '../../utils/access';
 import styles from './GroupsPage.module.css';
 
 const GROUP_ACCENTS = ['#1aa0de', '#3fa005', '#f6c400', '#ff8c42', '#ff4b4b'];
@@ -19,8 +20,11 @@ export default function GroupsPage() {
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({ name: '', description: '', is_public: false });
   const [submitting, setSubmitting] = useState(false);
+  const [editingGroup, setEditingGroup] = useState(null);
+  const [error, setError] = useState('');
 
   const fetchGroups = useCallback(async () => {
+    setError('');
     try {
       const data = await backendApi.groups.list();
       setGroups(rows(data).map((group, index) => ({
@@ -31,11 +35,11 @@ export default function GroupsPage() {
         membersCount: group.member_count || 0,
       })));
     } catch (err) {
-      showToast(err.message, 'error');
+      setError(err.message);
     } finally {
       setLoading(false);
     }
-  }, [showToast]);
+  }, []);
 
   const fetchInvitations = useCallback(async () => {
     try {
@@ -46,6 +50,8 @@ export default function GroupsPage() {
   }, [showToast]);
 
   useEffect(() => {
+    // Start the external API load on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchGroups();
     fetchInvitations();
   }, [fetchGroups, fetchInvitations]);
@@ -99,12 +105,24 @@ export default function GroupsPage() {
     }
   };
 
-  const openModal = () => {
-    setFormData({ name: '', description: '', is_public: false });
+  const openModal = (group = null) => {
+    setEditingGroup(group);
+    setFormData(group ? { name: group.name, description: group.description, is_public: group.is_public } : { name: '', description: '', is_public: false });
     setShowModal(true);
   };
 
-  const closeModal = () => setShowModal(false);
+  const closeModal = () => { if (!submitting) setShowModal(false); };
+  const deleteGroup = async (group) => {
+    if (!canDeleteGroup(group) || !window.confirm('گروه و اطلاعات وابسته به آن حذف شوند؟')) return;
+    setActionLoading(group.id);
+    try {
+      await backendApi.groups.destroy(group.id);
+      setSelectedGroup(null);
+      await Promise.all([fetchGroups(), fetchInvitations()]);
+      showToast('گروه حذف شد', 'success');
+    } catch (err) { showToast(err.message, 'error'); }
+    finally { setActionLoading(null); }
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -114,13 +132,14 @@ export default function GroupsPage() {
     }
     setSubmitting(true);
     try {
-      await backendApi.groups.create({
+      const save = editingGroup ? (payload) => backendApi.groups.partialUpdate(editingGroup.id, payload) : backendApi.groups.create;
+      await save({
         name: formData.name.trim(),
         description: formData.description.trim(),
         is_public: formData.is_public,
       });
-      showToast('گروه جدید ایجاد شد', 'success');
-      closeModal();
+      showToast(editingGroup ? 'گروه ذخیره شد' : 'گروه جدید ایجاد شد', 'success');
+      setShowModal(false);
       await fetchGroups();
     } catch (err) {
       showToast(err.message, 'error');
@@ -138,14 +157,15 @@ export default function GroupsPage() {
           group={selectedGroup}
           onClose={() => setSelectedGroup(null)}
           onToggleMembership={handleToggleMembership}
-          onRefresh={() => openMembers(selectedGroup)}
+          onRefresh={() => Promise.all([openMembers(selectedGroup), fetchGroups()])}
           membershipLoading={actionLoading === selectedGroup.id}
         />
       )}
 
+      {error && <div role="alert">{error}<Button onClick={fetchGroups}>تلاش دوباره</Button></div>}
       <div className={styles.header}>
         <h2>گروه‌های من</h2>
-        <Button size="sm" fullWidth={false} variant="primary" onClick={openModal}>➕ گروه جدید</Button>
+        <Button size="sm" fullWidth={false} variant="primary" onClick={() => openModal()}>➕ گروه جدید</Button>
       </div>
 
       {invitations.filter((invitation) => invitation.status === 'pending').length > 0 && (
@@ -198,6 +218,9 @@ export default function GroupsPage() {
               {group.description && <p className={styles.description}>{group.description}</p>}
 
               <div className={styles.cardActions}>
+                {canEditGroup(group) && <Button size="sm" fullWidth={false} variant="outline" onClick={() => openModal(group)}>ویرایش گروه</Button>}
+                {canDeleteGroup(group) && <Button size="sm" fullWidth={false} variant="danger" loading={actionLoading === group.id} onClick={() => deleteGroup(group)}>حذف گروه</Button>}
+
                 {group.is_public && !group.isMember && (
                   <Button size="sm" variant="primary" fullWidth={false} onClick={() => handleToggleMembership(group)} loading={actionLoading === group.id}>
                     ✅ عضویت در گروه
@@ -221,12 +244,12 @@ export default function GroupsPage() {
 
       {showModal && (
         <div className={styles.modalOverlay} onClick={closeModal}>
-          <div className={styles.modalContent} onClick={(event) => event.stopPropagation()}>
-            <h3>ایجاد گروه جدید</h3>
+          <div role="dialog" aria-modal="true" aria-label={editingGroup ? 'ویرایش گروه' : 'ایجاد گروه'} className={styles.modalContent} onClick={(event) => event.stopPropagation()}>
+            <h3>{editingGroup ? 'ویرایش گروه' : 'ایجاد گروه جدید'}</h3>
             <form onSubmit={handleSubmit}>
               <div className={styles.formGroup}>
                 <label htmlFor="group-name">نام گروه</label>
-                <input id="group-name" type="text" value={formData.name} onChange={(event) => setFormData({ ...formData, name: event.target.value })} required />
+                <input id="group-name" type="text" maxLength={100} value={formData.name} onChange={(event) => setFormData({ ...formData, name: event.target.value })} required />
               </div>
               <div className={styles.formGroup}>
                 <label htmlFor="group-description">توضیحات</label>
@@ -239,8 +262,8 @@ export default function GroupsPage() {
                 </label>
               </div>
               <div className={styles.modalActions}>
-                <Button type="button" variant="secondary" onClick={closeModal}>انصراف</Button>
-                <Button type="submit" variant="primary" loading={submitting}>ایجاد</Button>
+                <Button type="button" variant="secondary" disabled={submitting} onClick={closeModal}>انصراف</Button>
+                <Button type="submit" variant="primary" loading={submitting}>{editingGroup ? 'ذخیره' : 'ایجاد'}</Button>
               </div>
             </form>
           </div>

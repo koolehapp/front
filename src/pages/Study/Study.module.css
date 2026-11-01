@@ -63,20 +63,19 @@
   margin-bottom: 20px;
 }
 
-/* اصلاح عرض در دسکتاپ */
 .wrapper {
-  max-width: 550px;
+  max-width: 620px;
   margin: 0 auto;
   width: 100%;
+  min-height: 100vh;
+  padding: 24px 20px 40px;
 }
-
-/* برای صفحه کل Study */
-:global(.study-page) .wrapper {
-  max-width: 550px;
-}
-
-@media (min-width: 768px) {
-  .wrapper {
-    max-width: 550px;
-  }
+.sessionTitle { margin: 0; font-size: 1.15rem; line-height: 1.8; }
+.sessionHint { font-size: 0.75rem; line-height: 1.9; margin: 4px 0 16px; color: var(--duo-text); }
+.closeBtn { align-self: flex-start; min-width: 48px; min-height: 48px; }
+.wrapper button:focus-visible { outline: 3px solid var(--duo-blue); outline-offset: 4px; }
+.counter { font-size: 0.8rem; }
+.actions button { min-height: 48px; font-size: 0.85rem; }
+@media (max-width: 400px) {
+  .actions { flex-direction: column; }
 }

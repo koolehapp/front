@@ -19,7 +19,7 @@ export default function Button({
         styles.btn,
         styles[variant],
         size && styles[size],
-        fullWidth ? styles.fullWidth : styles.halfWidth,
+        fullWidth ? styles.fullWidth : styles.autoWidth,
         loading && styles.loading,
         className
       )}

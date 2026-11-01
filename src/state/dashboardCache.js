@@ -10,6 +10,8 @@ export const setDashboardCache = (nextValue) => {
           ? nextValue.assignments
           : [],
         groups: Array.isArray(nextValue.groups) ? nextValue.groups : [],
+        deckQueryKey: nextValue.deckQueryKey ?? null,
+        dueCount: Number.isFinite(nextValue.dueCount) ? nextValue.dueCount : null,
       }
     : null;
 };

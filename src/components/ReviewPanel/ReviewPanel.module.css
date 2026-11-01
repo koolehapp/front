@@ -1,0 +1,55 @@
+.panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+  direction: rtl;
+  margin-bottom: 24px;
+  padding: 24px;
+  border: 1px solid color-mix(in srgb, var(--duo-green) 24%, var(--duo-gray));
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--duo-green) 6%, var(--duo-bg));
+  color: var(--duo-text);
+}
+.intro { display: flex; align-items: center; gap: 14px; }
+.icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  color: var(--duo-green-shadow);
+  background: color-mix(in srgb, var(--duo-green) 12%, var(--duo-bg));
+}
+.intro h2 { margin: 0; font-size: 1.05rem; line-height: 1.7; }
+.status { margin: 4px 0 0; font-size: 0.8rem; line-height: 1.9; }
+.status strong { font-weight: 700; }
+.actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.choice { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.choice .primary, .choice .secondary {
+  min-height: 48px;
+  margin: 0 0 4px;
+  padding: 10px 20px;
+  font-size: 0.85rem;
+  border-radius: 14px;
+}
+.choice .primary { background: #2f7a04; --btn-shadow-color: #225903; color: #fff; }
+.choice .secondary { background: var(--duo-bg); }
+.choice button:focus-visible, .retry:focus-visible { outline: 3px solid var(--duo-blue); outline-offset: 4px; }
+@media (hover: hover) {
+  .choice button:hover:not(:disabled) { filter: brightness(1.06); }
+}
+.description { font-size: 0.65rem; line-height: 1.8; color: color-mix(in srgb, var(--duo-text) 80%, var(--duo-bg)); }
+.error { flex-basis: 100%; font-size: 0.8rem; line-height: 1.9; margin: 0; }
+.retry { border: 0; background: none; color: var(--duo-text); text-decoration: underline; cursor: pointer; padding: 12px 0; font: inherit; font-size: 0.8rem; }
+:global(.dark-theme) .icon { color: #a5d787; }
+@media (max-width: 640px) {
+  .panel { padding: 20px 16px; gap: 20px; }
+  .intro { align-items: flex-start; gap: 10px; }
+  .icon { width: 40px; height: 40px; border-radius: 12px; }
+  .intro h2 { font-size: 0.95rem; }
+  .actions { width: 100%; flex-direction: column; gap: 12px; }
+  .choice { width: 100%; gap: 6px; }
+}

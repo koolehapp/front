@@ -243,4 +243,6 @@
     align-items: stretch;
     flex-direction: column;
   }
-}
+}.modalContent { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.cardActions { flex-wrap: wrap; }
+.description, .cardInfo h3 { overflow-wrap: anywhere; }

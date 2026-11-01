@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState, useRef } from 'react';
 import { AuthContext } from '../../contexts/AuthContext';
 import { useToast } from '../../hooks/useToast';
 import { backendApi } from '../../services/backendApi';
@@ -17,6 +17,9 @@ export default function ResourcesPage() {
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState({});
+  const [filters, setFilters] = useState({ resource_type: '', visibility: '', group: '', owned: false });
+  const [error, setError] = useState('');
+  const requestId = useRef(0);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(null);
   const [form, setForm] = useState({
@@ -24,21 +27,26 @@ export default function ResourcesPage() {
   });
 
   const fetchResources = useCallback(async (nextPage = 1, filters = {}, append = false) => {
+    const id = ++requestId.current;
     setLoading(true);
+    setError('');
     try {
       const data = await backendApi.resources.list({ ...filters, page: nextPage, page_size: 25 });
+      if (id !== requestId.current) return;
       const results = rows(data);
       setResources((current) => append ? [...current, ...results] : results);
       setCount(data?.count ?? results.length);
       setPage(nextPage);
     } catch (error) {
-      showToast(error.message, 'error');
+      if (id === requestId.current) setError(error.message);
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
+    // Start the external API load on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchResources();
     backendApi.groups.list()
       .then((data) => setGroups(rows(data).filter((group) => group.is_member)))
@@ -80,7 +88,7 @@ export default function ResourcesPage() {
 
   const applyFilters = (event) => {
     event.preventDefault();
-    const nextQuery = { search: searchInput.trim() };
+    const nextQuery = { ...filters, search: searchInput.trim(), owned: filters.owned ? 'true' : '' };
     setQuery(nextQuery);
     fetchResources(1, nextQuery);
   };
@@ -194,14 +202,19 @@ export default function ResourcesPage() {
           <h3>کتابخانه ({count})</h3>
           <form onSubmit={applyFilters} className={styles.searchForm}>
             <input value={searchInput} onChange={(event) => setSearchInput(event.target.value)} placeholder="جست‌وجوی عنوان یا توضیحات" />
-            <Button size="sm" fullWidth={false}>جست‌وجو</Button>
+            <label>نوع منبع<select value={filters.resource_type} onChange={(e) => setFilters({ ...filters, resource_type: e.target.value })}><option value="">همه انواع</option><option value="pdf">PDF</option><option value="image">تصویر</option></select></label>
+            <label>سطح دسترسی<select value={filters.visibility} onChange={(e) => setFilters({ ...filters, visibility: e.target.value })}><option value="">همه دسترسی‌ها</option><option value="private">خصوصی</option><option value="group">گروهی</option></select></label>
+            <label>گروه<select value={filters.group} onChange={(e) => setFilters({ ...filters, group: e.target.value })}><option value="">همه گروه‌ها</option>{groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}</select></label>
+            <label className={styles.checkbox}><input type="checkbox" checked={filters.owned} onChange={(e) => setFilters({ ...filters, owned: e.target.checked })} />فقط منابع من</label>
+            <Button size="sm" fullWidth={false}>اعمال فیلتر</Button>
           </form>
         </div>
 
-        {resources.length === 0 && !loading && <p className={styles.empty}>هنوز منبعی در دسترس نیست.</p>}
+        {error && <div role="alert" className={styles.empty}>{error}<Button variant="outline" onClick={() => fetchResources(1, query)}>تلاش دوباره</Button></div>}
+        {resources.length === 0 && !loading && !error && <p className={styles.empty}>هنوز منبعی در دسترس نیست.</p>}
         <div className={styles.grid}>
           {resources.map((resource) => {
-            const owned = resource.owner === user?.username;
+            const owned = Boolean(user?.username && resource.owner === user.username);
             const sharingValue = resource.visibility === 'private' ? 'private' : 'group:' + resource.group;
             return (
               <article className={styles.card} key={resource.id}>
@@ -212,6 +225,7 @@ export default function ResourcesPage() {
                   </div>
                   <Button size="sm" fullWidth={false} loading={working === 'download-' + resource.id} onClick={() => download(resource)}>دریافت فایل</Button>
                 </div>
+                {resource.resource_type === 'image' && <ImagePreview resource={resource} />}
                 {resource.description && <p>{resource.description}</p>}
                 {resource.source && <a href={resource.source} target="_blank" rel="noreferrer">مشاهده منبع</a>}
                 {owned && (
@@ -246,3 +260,30 @@ export default function ResourcesPage() {
   );
 }
 
+
+function ImagePreview({ resource }) {
+  const [url, setUrl] = useState('');
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    let objectUrl;
+    backendApi.resources.download(resource.id, true).then((blob) => {
+      if (!active) return;
+      objectUrl = URL.createObjectURL(blob);
+      setUrl(objectUrl);
+    }).catch((err) => { if (active) setError(err.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; if (objectUrl) URL.revokeObjectURL(objectUrl); };
+  }, [open, resource.id]);
+  return <div>
+    <Button variant="outline" size="sm" fullWidth={false} onClick={() => { setOpen(!open); setUrl(''); setError(''); setLoading(!open); }}>{open ? 'بستن پیش‌نمایش' : 'پیش‌نمایش تصویر'}</Button>
+    {open && <div className={styles.preview}>
+      {loading && <p role="status">در حال دریافت تصویر...</p>}
+      {error && <p role="alert">{error}</p>}
+      {url && <img src={url} alt={resource.title} onError={() => setError('نمایش تصویر ناموفق بود؛ فایل را دریافت کنید.')} />}
+    </div>}
+  </div>;
+}
