@@ -40,7 +40,7 @@ axiosInstance.interceptors.response.use(
   response => response,
   async error => {
     const request = error.config;
-    if (error.response?.status !== 401 || !request || request._skipAuthRefresh || request._retried) {
+    if (error.response?.status !== 401 || !request || request._skipAuthRefresh || request._retried || request.url?.includes('/auth-token/')) {
       return Promise.reject(error);
     }
     request._retried = true;
