@@ -208,3 +208,12 @@
 .answerRevealed { color: var(--duo-text); }
 .existingCards .cardActions { flex-wrap: nowrap; gap: 6px; flex-shrink: 0; }
 .existingCards .cardIconButton { width: 30px; height: 30px; min-width: 30px; padding: 6px; margin: 0 0 3px; border-radius: 8px; }
+.listHeader { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; }
+.existingCards .listHeader h2 { margin: 0; }
+.refreshButton { display: grid; place-items: center; width: 38px; height: 38px; padding: 8px; border: 1px solid var(--duo-gray); border-radius: 12px; background: var(--duo-bg); color: var(--duo-text); cursor: pointer; transition: color .16s ease, border-color .16s ease, background .16s ease; }
+.refreshButton:hover:not(:disabled) { color: var(--duo-blue); border-color: var(--duo-blue); background: var(--duo-body); }
+.refreshButton:focus-visible { outline: 2px solid var(--duo-blue); outline-offset: 3px; }
+.refreshButton:disabled { opacity: .55; cursor: wait; }
+.refreshButton svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.refreshing svg { animation: refresh-spin .8s linear infinite; }
+@keyframes refresh-spin { to { transform: rotate(360deg); } }

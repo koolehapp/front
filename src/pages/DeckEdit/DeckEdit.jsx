@@ -6,6 +6,7 @@ import { useToast } from '../../hooks/useToast';
 import { isDeckOwner, rows } from '../../utils/access';
 import Button from '../../components/Button/Button';
 import Loader from '../../components/Loader/Loader';
+import BulkCardEditor from '../../components/BulkCardEditor/BulkCardEditor';
 import { getDashboardCache, removeDeckFromDashboardCache, upsertDeckInDashboardCache } from '../../state/dashboardCache';
 import styles from './DeckEdit.module.css';
 
@@ -42,11 +43,6 @@ export default function DeckEdit() {
   const cardEditor = useRef(null);
   const isNew = !code;
   const owned = isNew || isDeckOwner(deck, user);
-  const resizeCardInput = (event) => {
-    const input = event.currentTarget;
-    input.style.height = 'auto';
-    input.style.height = `${Math.max(input.scrollHeight, 52)}px`;
-  };
 
   useEffect(() => {
     if (cardsOnly && deck && owned) cardEditor.current?.scrollIntoView({ block: 'start' });
@@ -55,10 +51,10 @@ export default function DeckEdit() {
   useEffect(() => {
     let active = true;
     // Reset state when loading a different deck from the API.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     const fromCache = detailsOnly && code
       ? getDashboardCache()?.decks.find((item) => String(item?.code) === String(code)) || null
       : null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(Boolean(code) && !fromCache);
     setDeck(fromCache);
     setError('');
@@ -103,24 +99,47 @@ export default function DeckEdit() {
     finally { setWorking(''); }
   };
 
-  const saveCard = async (event) => {
-    event.preventDefault();
-    if (!owned) return;
-    if (!card.front.trim() || !card.back.trim()) { showToast('روی کارت و پشت کارت را وارد کنید', 'error'); return; }
+  const saveEditedCard = async (payload) => {
+    if (!owned || working || !editingCard) throw new Error('ویرایش کارت مجاز نیست.');
     setWorking('card');
-    setError('');
     try {
-      const data = editingCard
-        ? await backendApi.flashcards.partialUpdate(editingCard, card)
-        : await backendApi.flashcards.create({ ...card, deck: code });
-      const cards = editingCard ? deck.cards.map((item) => item.id === editingCard ? data : item) : [...(deck.cards || []), data];
+      const data = await backendApi.flashcards.partialUpdate(editingCard, payload);
+      const cards = deck.cards.map((item) => item.id === editingCard ? data : item);
       const nextDeck = { ...deck, cards, card_count: cards.length };
       setDeck(nextDeck);
       upsertDeckInDashboardCache(nextDeck);
-      setCard({ front: '', back: '' });
       setEditingCard(null);
+      setCard({ front: '', back: '' });
       showToast('کارت ذخیره شد', 'success');
-    } catch (err) { setError(err.message); showToast(err.message, 'error'); }
+    } finally { setWorking(''); }
+  };
+
+  const saveBulkCards = async (cards) => {
+    if (!owned || working) throw new Error('ثبت کارت در حال حاضر مجاز نیست.');
+    setWorking('bulk');
+    setError('');
+    try {
+      const created = cards.length === 1
+        ? [await backendApi.flashcards.create({ deck: code, ...cards[0] })]
+        : await backendApi.flashcards.bulkAdd({ deck: code, cards });
+      const nextCards = [...(deck.cards || []), ...created];
+      const nextDeck = { ...deck, cards: nextCards, card_count: nextCards.length };
+      setDeck(nextDeck);
+      upsertDeckInDashboardCache(nextDeck);
+      showToast(`${created.length.toLocaleString('fa-IR')} کارت اضافه شد`, 'success');
+    } finally { setWorking(''); }
+  };
+
+  const refreshCards = async () => {
+    if (working) return;
+    setWorking('refresh');
+    setError('');
+    try {
+      const data = await backendApi.decks.retrieve(code);
+      setDeck(data);
+      upsertDeckInDashboardCache(data);
+      showToast('فهرست کارت‌ها به‌روز شد', 'success');
+    } catch (err) { setError(err.message); }
     finally { setWorking(''); }
   };
 
@@ -191,21 +210,24 @@ export default function DeckEdit() {
             {!isNew && !detailsOnly && <>
               <div className={cardsOnly && owned ? styles.cardsWorkspace : undefined}>
               {owned && <section ref={cardEditor} className={cardsOnly ? styles.cardsOnly : styles.addCardSection}>
-                {!cardsOnly && <h2>{editingCard ? 'ویرایش کارت' : 'افزودن کارت'}</h2>}
-                <form onSubmit={saveCard} className={styles.form}>
-                  <fieldset disabled={Boolean(working)}>
-                    <label>روی کارت<textarea rows={1} onInput={resizeCardInput} value={card.front} required onChange={(e) => setCard({ ...card, front: e.target.value })} /></label>
-                    <label>پشت کارت<textarea rows={1} onInput={resizeCardInput} value={card.back} required onChange={(e) => setCard({ ...card, back: e.target.value })} /></label>
-                    <div className={styles.cardFormActions}>
-                      <Button type="submit" loading={working === 'card'}>ذخیره کارت</Button>
-                      {cardsOnly && <Button type="button" variant="danger" disabled={Boolean(working)} loading={working === 'delete'} onClick={deleteDeck}>حذف دسته</Button>}
-                      {editingCard && <Button type="button" variant="outline" onClick={() => { setEditingCard(null); setCard({ front: '', back: '' }); }}>انصراف از ویرایش</Button>}
-                    </div>
-                  </fieldset>
-                </form>
+                <BulkCardEditor
+                  key={`${user?.username}:${code}`}
+                  deckCode={code} username={user?.username} existingCards={deck.cards || []}
+                  disabled={Boolean(working)} saving={working === 'bulk' || working === 'card'}
+                  onSave={saveBulkCards} onUpdate={saveEditedCard}
+                  editingCard={editingCard ? { id: editingCard, ...card } : null}
+                  onEditChange={(field, value) => setCard((current) => ({ ...current, [field]: value }))}
+                  onCancelEdit={() => { setEditingCard(null); setCard({ front: '', back: '' }); }}
+                  footerAction={!editingCard && <Button type="button" variant="danger" disabled={Boolean(working)} loading={working === 'delete'} onClick={deleteDeck}>حذف دسته</Button>}
+                />
               </section>}
               <section className={styles.existingCards} aria-label="کارت‌های قبلی">
-              <h2>کارت‌ها ({deck.cards?.length || 0})</h2>
+              <div className={styles.listHeader}>
+                <h2>کارت‌ها ({deck.cards?.length || 0})</h2>
+                <button type="button" className={`${styles.refreshButton} ${working === 'refresh' ? styles.refreshing : ''}`} aria-label="به‌روزرسانی فهرست کارت‌ها" title="به‌روزرسانی فهرست کارت‌ها" disabled={Boolean(working)} onClick={refreshCards}>
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.5 9a7 7 0 0 1 11.8-2L20 12M4 12l2.7 5a7 7 0 0 0 11.8-2" /></svg>
+                </button>
+              </div>
               <div className={styles.cardList} tabIndex={cardsOnly ? 0 : undefined} aria-label={cardsOnly ? 'فهرست کارت‌های قبلی' : undefined}>
                 {!deck.cards?.length && <p className={styles.emptyCards}>هنوز کارتی اضافه نشده است.</p>}
                 {deck.cards?.map((item) => <article key={item.id} className={styles.cardItem}>
@@ -221,7 +243,7 @@ export default function DeckEdit() {
                     >{revealedAnswers[item.id] ? item.back : 'نمایش پاسخ'}</button>
                   </div>
                   {owned && <div className={styles.cardActions}>
-                    <Button className={styles.cardIconButton} fullWidth={false} variant="outline" size="sm" aria-label="ویرایش کارت" title="ویرایش کارت" disabled={Boolean(working)} onClick={() => { setEditingCard(item.id); setCard({ front: item.front, back: item.back }); cardEditor.current?.scrollIntoView({ block: 'start' }); cardEditor.current?.querySelector('textarea')?.focus({ preventScroll: true }); }}>
+                    <Button className={styles.cardIconButton} fullWidth={false} variant="outline" size="sm" aria-label="ویرایش کارت" title="ویرایش کارت" disabled={Boolean(working)} onClick={() => { setEditingCard(item.id); setCard({ front: item.front, back: item.back }); cardEditor.current?.scrollIntoView({ block: 'start' }); requestAnimationFrame(() => cardEditor.current?.querySelector('textarea')?.focus({ preventScroll: true })); }}>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m16 3 5 5-12 12-6 1 1-6Z" /><path d="m14 5 5 5" /></svg>
                     </Button>
                     <Button className={styles.cardIconButton} fullWidth={false} variant="danger" size="sm" aria-label="حذف کارت" title="حذف کارت" disabled={Boolean(working)} loading={working === `delete-${item.id}`} onClick={() => deleteCard(item.id)}>
@@ -232,7 +254,6 @@ export default function DeckEdit() {
               </div>
               </section>
               </div>
-              {owned && !cardsOnly && <Button variant="danger" disabled={Boolean(working)} loading={working === 'delete'} onClick={deleteDeck}>حذف دسته</Button>}
             </>}
           </>}
         </>

@@ -47,7 +47,10 @@ export const backendApi = {
       request(`/decks/${encodeURIComponent(code)}/toggle_follow/`, 'POST', data),
   },
 
-  flashcards: createResource('/flashcards'),
+  flashcards: {
+    ...createResource('/flashcards'),
+    bulkAdd: (data) => request('/flashcards/bulk_add/', 'POST', data),
+  },
 
   groups: {
     ...createResource('/groups'),

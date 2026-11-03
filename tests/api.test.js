@@ -32,6 +32,14 @@ test('API requests match backend write contracts and preserve validation errors'
     assert.equal(requests.at(-1).method, 'patch');
     assert.equal(requests.at(-1).url, '/flashcards/12/');
     assert.equal(Object.hasOwn(JSON.parse(requests.at(-1).data), 'deck'), false);
+    const batch = { deck: 'ABC-DEF', cards: [{ front: 'پرسش', back: 'پاسخ' }] };
+    await backendApi.flashcards.bulkAdd(batch);
+    assert.equal(requests.at(-1).method, 'post');
+    assert.equal(requests.at(-1).url, '/flashcards/bulk_add/');
+    assert.deepEqual(JSON.parse(requests.at(-1).data), batch);
+    failure = { cards: [{}, { front: ['این سمت کارت را کامل کنید.'] }] };
+    await assert.rejects(() => backendApi.flashcards.bulkAdd(batch), (error) => error.status === 400 && error.details === failure && error.message.includes('این سمت کارت را کامل کنید.'));
+    failure = null;
     await backendApi.assignments.partialUpdate(4, { title: 'تکلیف', ends_at: null });
     assert.equal(requests.at(-1).url, '/assignments/4/');
     assert.equal(Object.hasOwn(JSON.parse(requests.at(-1).data), 'is_approved'), false);

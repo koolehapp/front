@@ -1,0 +1,38 @@
+.editor { min-width: 0; }
+.editor fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 14px; min-width: 0; }
+.editor textarea { width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--duo-gray); border-radius: 10px; padding: 10px; background: var(--duo-bg); color: var(--duo-text); font: inherit; line-height: 1.7; }
+.editor textarea { resize: vertical; min-height: 42px; height: 42px; overflow-y: hidden; field-sizing: content; }
+.editor :is(button, textarea):focus-visible { outline: 2px solid var(--duo-blue); outline-offset: 3px; }
+.editor textarea[aria-invalid='true'] { border-color: var(--duo-red); }
+.example { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: 10px; border-radius: 8px; background: var(--duo-body); font-size: .8rem; line-height: 1.8; tab-size: 5; text-align: start; }
+.reviewHeader { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.rows { display: grid; gap: 32px; min-width: 0; }
+.row { position: relative; padding-inline-end: 40px; min-width: 0; }
+.fields { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.fields label { display: grid; align-content: start; gap: 6px; min-width: 0; font-size: .85rem; }
+.remove { position: absolute; inset-inline-end: 0; top: 30px; display: grid; place-items: center; width: 32px; height: 40px; border: 0; border-radius: 6px; background: transparent; color: var(--duo-text); padding: 6px; cursor: pointer; }
+.remove:hover { color: var(--duo-red); }
+.remove:disabled { opacity: .5; cursor: not-allowed; }
+.addButton { --btn-depth: 0px; --btn-active-depth: 0px; margin: 8px 0 0; min-height: 52px; padding: 7px 14px; border: 2.8px solid #4d4f55; border-radius: 14px; background: transparent; box-shadow: none; color: var(--duo-text); font-size: .95rem; font-weight: 500; }
+.addButton:active, .addButton.loading { transform: none; box-shadow: none; }
+.error, .notice { padding: 12px; border: 1px solid var(--duo-gray); border-radius: 10px; margin: 0; font-size: .85rem; line-height: 1.9; overflow-wrap: anywhere; white-space: pre-wrap; }
+.error { border-color: var(--duo-red); }
+.fieldError { color: var(--duo-red); font-size: .8rem; margin: 0; overflow-wrap: anywhere; }
+.submitBar { display: grid; gap: 8px; padding-top: 8px; }
+.primaryActions { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.primaryActions > button { flex: 0 1 auto; margin: 0; }
+@media (max-width: 420px) { .primaryActions { flex-wrap: wrap; } }
+
+.reviewHeader h2 { margin: 0; font-size: 1rem; }
+.helpButton { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; padding: 0; border: 1px solid var(--duo-gray); border-radius: 40%; background: var(--duo-bg); color: var(--duo-blue); cursor: pointer; transition: background .16s ease, transform .16s ease, border-color .16s ease; }
+.helpButton svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.helpButton:hover { background: var(--duo-body); border-color: var(--duo-blue); transform: translateY(-1px); }
+.helpDialog { width: min(560px, calc(100% - 32px)); max-height: min(80vh, 620px); padding: 0; border: 1px solid var(--duo-gray); border-radius: 16px; background: var(--duo-bg); color: var(--duo-text); box-shadow: 0 20px 60px #0004; }
+.helpDialog::backdrop { background: #0008; }
+.helpContent { display: grid; gap: 10px; padding: 20px; font-size: .85rem; line-height: 1.9; }
+.helpContent p { margin: 0; }
+.helpHeader { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.helpHeader h2 { margin: 0; font-size: 1rem; }
+.helpClose { width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 1.5rem; cursor: pointer; }
+.helpButton:focus-visible, .helpClose:focus-visible { outline: 2px solid var(--duo-blue); outline-offset: 3px; }
+.hint { margin: 0; font-size: .85rem; line-height: 1.9; }

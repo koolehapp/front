@@ -82,6 +82,9 @@ export const api = async (endpoint, method = 'GET', data = null, config = {}) =>
     const message = body?.detail || body?.message ||
       (body && !(body instanceof Blob) && typeof body === 'object' ? flatten(body) : '') ||
       error.message || 'خطای سرور';
-    throw new Error(message);
+    const apiError = new Error(message);
+    apiError.details = body;
+    apiError.status = error.response?.status;
+    throw apiError;
   }
 };
