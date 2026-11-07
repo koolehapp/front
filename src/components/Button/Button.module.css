@@ -25,6 +25,19 @@
   box-shadow: 0 var(--btn-active-depth) 0 var(--btn-shadow-color);
 }
 
+.link {
+  display: inline-flex;
+  text-decoration: none;
+  text-align: center;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  transition: var(--button-transition);
+}
+
+@media (hover: hover) {
+  .link:hover { filter: brightness(1.06); }
+}
+
 .btn:disabled:not(.loading) {
   background-color: var(--duo-gray) !important;
   --btn-shadow-color: var(--duo-gray-shadow);

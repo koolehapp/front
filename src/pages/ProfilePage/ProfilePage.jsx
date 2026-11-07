@@ -1,5 +1,5 @@
 import { useContext, useState } from 'react';
-import { AuthContext } from '../../contexts/AuthContext';
+import { AuthContext } from '../../contexts/auth-context';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
 import { backendApi } from '../../services/backendApi';

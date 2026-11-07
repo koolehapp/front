@@ -1,8 +1,10 @@
+import { setDashboardCache } from '../../state/dashboardCache';
 import { useState, useEffect, useCallback } from 'react';
 import { backendApi } from '../../services/backendApi';
 import { groupService } from '../../services/groupService';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
+import ButtonLink from '../../components/Button/ButtonLink';
 import GroupMembersModal from '../../components/GroupMembersModal/GroupMembersModal';
 import { canEditGroup, canDeleteGroup } from '../../utils/access';
 import styles from './GroupsPage.module.css';
@@ -51,7 +53,6 @@ export default function GroupsPage() {
 
   useEffect(() => {
     // Start the external API load on mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchGroups();
     fetchInvitations();
   }, [fetchGroups, fetchInvitations]);
@@ -59,8 +60,10 @@ export default function GroupsPage() {
   const handleToggleMembership = async (group) => {
     setActionLoading(group.id);
     try {
+      if (actionLoading) return;
       const endpoint = group.isMember ? 'leave' : 'join';
       await backendApi.groups[endpoint](group.id);
+      setDashboardCache(null);
       showToast(group.isMember ? 'از گروه خارج شدی' : 'عضویت انجام شد', 'success');
       await fetchGroups();
       if (group.isMember) setSelectedGroup(null);
@@ -96,6 +99,7 @@ export default function GroupsPage() {
     setActionLoading(invitation.id);
     try {
       await backendApi.invitations.accept(invitation.id);
+      setDashboardCache(null);
       showToast('عضویت در گروه انجام شد', 'success');
       await Promise.all([fetchInvitations(), fetchGroups()]);
     } catch (err) {
@@ -218,6 +222,7 @@ export default function GroupsPage() {
               {group.description && <p className={styles.description}>{group.description}</p>}
 
               <div className={styles.cardActions}>
+                {group.isMember && <ButtonLink to={`/groups/${group.id}`}>محتوای کلاس</ButtonLink>}
                 {canEditGroup(group) && <Button size="sm" fullWidth={false} variant="outline" onClick={() => openModal(group)}>ویرایش گروه</Button>}
                 {canDeleteGroup(group) && <Button size="sm" fullWidth={false} variant="danger" loading={actionLoading === group.id} onClick={() => deleteGroup(group)}>حذف گروه</Button>}
 

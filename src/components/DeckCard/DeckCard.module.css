@@ -82,3 +82,8 @@
 .edit_btn {
   width: 50%;
 }
+.header { gap: .5rem; flex-wrap: wrap; }
+.header > div { min-width: 0; }
+.actions { flex-wrap: wrap; }
+.actions > button { flex: 1 1 7rem; min-width: 0; }
+.description { color: var(--duo-text); white-space: pre-wrap; overflow-wrap: anywhere; }

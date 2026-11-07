@@ -1,79 +1,56 @@
-import { useState, useEffect, useContext } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AuthContext } from '../../contexts/AuthContext';
+import { useCallback, useState } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { backendApi } from '../../services/backendApi';
-import { isDeckOwner, rows } from '../../utils/access';
+import { useRemote } from '../../hooks/useRemote';
+import { rows } from '../../utils/pagination';
+import { errorMessage, persianDate } from '../../utils/errors';
 import Button from '../../components/Button/Button';
+import ButtonLink from '../../components/Button/ButtonLink';
 import DeckCard from '../../components/DeckCard/DeckCard';
 import Loader from '../../components/Loader/Loader';
-import styles from './DashboardHome.module.css';
 import ReviewPanel from '../../components/ReviewPanel/ReviewPanel';
-import { getDashboardCache, setDashboardCache } from '../../state/dashboardCache';
-
+import styles from './DashboardHome.module.css';
 export default function DashboardHome() {
-  const { user } = useContext(AuthContext);
-  const navigate = useNavigate();
   const [params] = useSearchParams();
-  const mode = params.get('view') === 'discover' ? 'discover' : 'mine';
-  const search = params.get('search') || '';
-  const category = mode === 'discover' ? params.get('category') || '' : '';
-  const deckQueryKey = JSON.stringify([search, category]);
-  const cachedDashboard = getDashboardCache();
-  const hasCachedDecks = cachedDashboard?.deckQueryKey === deckQueryKey;
-  const [decks, setDecks] = useState(() => hasCachedDecks ? cachedDashboard.decks : []);
-  const [loading, setLoading] = useState(!hasCachedDecks);
-  const [error, setError] = useState('');
-  const [reviewRefresh, setReviewRefresh] = useState(0);
-  const [refresh, setRefresh] = useState(0);
-  useEffect(() => {
-    let active = true;
-    const cached = getDashboardCache();
-    if (refresh === 0 && cached?.deckQueryKey === deckQueryKey) {
-      // Synchronize a previously cached query when the search or view changes.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setDecks(cached.decks);
-      setLoading(false);
-      setError('');
-      return () => { active = false; };
-    }
-    // Loading is reset when the external API query changes.
-    setLoading(true);
-    setError('');
-    const request = category
-      ? Promise.all([backendApi.categories.decks(category), backendApi.decks.list({ search: search })]).then(([related, searched]) => {
-        const codes = new Set(rows(related).map((deck) => deck.code));
-        return rows(searched).filter((deck) => codes.has(deck.code));
-      }) : backendApi.decks.list({ search: search });
-    request.then((data) => {
-      if (!active) return;
-      const nextDecks = rows(data);
-      setDecks(nextDecks);
-      setDashboardCache({ ...(getDashboardCache() || {}), decks: nextDecks, deckQueryKey });
-    })
-      .catch((err) => { if (active) { setError(err.message); setDecks([]); } })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [search, category, deckQueryKey, refresh]);
-  const visibleDecks = decks.filter((deck) => mode === 'mine' ? isDeckOwner(deck, user) || deck.is_following : deck.is_public);
-
-  return (
-    <div className={styles.container}>
-      {mode === 'mine' && <ReviewPanel user={user} refreshKey={reviewRefresh} />}
-      <button type="button" className={styles.createDeck} aria-label="ساخت دسته" title="ساخت دسته" onClick={() => navigate('/deck/new')}>
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-      </button>
-      {loading ? <Loader /> : error ? <div role="alert" className={styles.emptyState}>{error}<Button onClick={() => setRefresh((value) => value + 1)}>تلاش دوباره</Button></div> : <>
-        {!visibleDecks.length ? <div className={styles.emptyState}>{mode === 'mine' ? 'دسته‌ای پیدا نشد. دسته بسازید یا از بخش دسته‌های عمومی، دسته‌ای را دنبال کنید.' : 'دسته عمومی با این مشخصات پیدا نشد.'}</div> : <div className={styles.deckGrid}>{visibleDecks.map((deck) => <DeckCard key={deck.code} deck={deck} onToggleFollow={(code, isFollowing) => {
-          setReviewRefresh((value) => value + 1);
-          setDecks((current) => {
-          const next = current.map((item) => item.code === code ? { ...item, is_following: isFollowing } : item);
-          setDashboardCache({ ...(getDashboardCache() || {}), decks: next, deckQueryKey });
-          return next;
-          });
-        }} />)}</div>}
-      </>}
-    </div>
-  );
+  const group = params.get('group') || '';
+  const subject = params.get('subject') || '';
+  const load = useCallback(() => Promise.all([backendApi.home({ group, subject }), backendApi.groups.list()]), [group, subject]);
+  const { data, loading, error, refresh } = useRemote(load);
+  if (params.get('view') === 'discover' || params.get('search') || params.get('category')) {
+    const next = new URLSearchParams(params); next.delete('view');
+    if (params.get('view') === 'discover') next.set('visibility', 'public');
+    return <Navigate to={`/decks?${next}`} replace />;
+  }
+  const [home, groupData] = data || [];
+  const groups = rows(groupData).filter((item) => item.is_member);
+  return <div className={styles.container}>
+    <Link className={styles.createDeck} aria-label="ساخت دسته" title="ساخت دسته" to="/deck/new">＋</Link>
+    {loading ? <Loader /> : error ? <div role="alert" className={styles.emptyState}>{errorMessage(error)}<Button onClick={refresh}>تلاش دوباره</Button></div> : <>
+      <ReviewPanel summary={home} />
+      {!home.decks.length ? <p className={styles.emptyState}>هنوز دسته‌ای نداری. دسته بساز یا دسته‌ای را برای مطالعه انتخاب کن.</p> : <div className={styles.deckGrid}>{home.decks.map((deck) => <DeckCard key={deck.code} deck={deck} group={groups.find((item) => item.id === deck.group)} onChange={refresh} />)}</div>}
+      {groups.length > 0 && <TodaySummary groups={groups} />}
+      <section className="summary-box"><h2>کارهای پیش رو</h2>
+        {!home.assignments.length ? <p>کار انجام‌نشده‌ای برای نمایش نیست.</p> : home.assignments.map((item) => <p key={item.id}><Link to={`/assignments?group=${item.group}`}>{item.title}</Link> · {persianDate(item.due_date || item.ends_at)}</p>)}
+        <ButtonLink to="/assignments">همهٔ کارهای کلاس</ButtonLink>
+      </section>
+    </>}
+  </div>;
+}
+function TodaySummary({ groups }) {
+  const [selected, setSelected] = useState(String(groups[0].id));
+  const current = groups.find((item) => String(item.id) === selected) || groups[0];
+  return <section className="summary-box"><h2>برنامهٔ امروز</h2>
+    {groups.length > 1 && <label className="form-stack">کلاس برنامهٔ امروز<select value={String(current.id)} onChange={(e) => setSelected(e.target.value)}>{groups.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+    <TodayClass key={current.id} group={current} /><ButtonLink to="/groups">همهٔ کلاس‌ها</ButtonLink></section>;
+}
+function TodayClass({ group }) {
+  const load = useCallback(() => backendApi.groups.day(group.id), [group.id]);
+  const { data, loading, error, refresh } = useRemote(load);
+  return <div className="publication"><h3><Link to={`/groups/${group.id}`}>{group.name}</Link></h3>
+    {loading ? <p role="status">دریافت برنامه…</p> : error ? <><p role="alert">{errorMessage(error)}</p><Button size="sm" onClick={refresh}>تلاش دوباره</Button></> : <>
+      <p>{persianDate(data.date)}</p>
+      {!data.slots.some((slot) => slot.subject) && <p>برای این روز درسی ثبت نشده</p>}
+      <div className="periods">{[1, 2, 3, 4].map((period) => <div key={period}>زنگ {period.toLocaleString('fa-IR')}<br />{data.slots.find((slot) => slot.period === period)?.subject_name || 'خالی'}</div>)}</div>
+    </>}
+  </div>;
 }

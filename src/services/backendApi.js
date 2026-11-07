@@ -1,4 +1,5 @@
 import { api } from './api';
+import { pageQuery } from '../utils/pagination';
 
 const request = (endpoint, method = 'GET', data = null) =>
   api(endpoint, method, data);
@@ -13,7 +14,7 @@ const normalizeQuery = (query = {}) => {
 };
 
 const createResource = (basePath) => ({
-  list: (query = {}) => request(`${basePath}/${normalizeQuery(query)}`),
+  list: (query = {}) => request(`${basePath}/${normalizeQuery(pageQuery(query))}`),
   create: (data) => request(`${basePath}/`, 'POST', data),
   retrieve: (id) => request(`${basePath}/${encodeURIComponent(id)}/`),
   update: (id, data) =>
@@ -25,12 +26,22 @@ const createResource = (basePath) => ({
 
 export const backendApi = {
   auth: {
-    token: (credentials) => request('/auth-token/', 'POST', credentials),
+    token: (credentials) => request('/auth/login/', 'POST', credentials),
+    register: (data) => request('/auth/registration/', 'POST', data),
+    verifyEmail: (key) => request('/auth/registration/verify-email/', 'POST', { key }),
+    resendEmail: (email) => request('/auth/registration/resend-email/', 'POST', { email }),
+    logout: () => request('/auth/logout/', 'POST', {}),
     google: (payload) => request('/auth/google/', 'POST', payload),
   },
 
+  home: (query = {}) => request(`/home/${normalizeQuery(query)}`),
+
   assignments: {
     ...createResource('/assignments'),
+    submit: (id) => request(`/assignments/${encodeURIComponent(id)}/submit/`, 'POST', {}),
+    publish: (id) => request(`/assignments/${encodeURIComponent(id)}/publish/`, 'POST', {}),
+    reject: (id, reason) => request(`/assignments/${encodeURIComponent(id)}/reject/`, 'POST', { reason }),
+    progress: (id, is_done) => request(`/assignments/${encodeURIComponent(id)}/progress/`, 'PUT', { is_done }),
     approve: (id, data = {}) =>
       request(`/assignments/${encodeURIComponent(id)}/approve/`, 'POST', data),
   },
@@ -42,7 +53,10 @@ export const backendApi = {
 
   decks: {
     ...createResource('/decks'),
-    list: (query = {}) => request(`/decks/${normalizeQuery(query)}`),
+    reading: (code) => request(`/decks/${encodeURIComponent(code)}/reading/`),
+    submit: (code) => request(`/decks/${encodeURIComponent(code)}/submit/`, 'POST', {}),
+    publish: (code) => request(`/decks/${encodeURIComponent(code)}/publish/`, 'POST', {}),
+    reject: (code, reason) => request(`/decks/${encodeURIComponent(code)}/reject/`, 'POST', { reason }),
     toggleFollow: (code, data = {}) =>
       request(`/decks/${encodeURIComponent(code)}/toggle_follow/`, 'POST', data),
   },
@@ -54,6 +68,12 @@ export const backendApi = {
 
   groups: {
     ...createResource('/groups'),
+    inviteLinks: (id) => request(`/groups/${encodeURIComponent(id)}/invite-links/`),
+    createInviteLink: (id, data) => request(`/groups/${encodeURIComponent(id)}/invite-links/`, 'POST', data),
+    revokeInviteLink: (id, linkId) => request(`/groups/${encodeURIComponent(id)}/invite-links/${encodeURIComponent(linkId)}/revoke/`, 'POST', {}),
+    schedule: (id) => request(`/groups/${encodeURIComponent(id)}/schedule/`),
+    saveSchedule: (id, data) => request(`/groups/${encodeURIComponent(id)}/schedule/`, 'PUT', data),
+    day: (id, query = {}) => request(`/groups/${encodeURIComponent(id)}/schedule/day/${normalizeQuery(query)}`),
     join: (id, data = null) =>
       request(`/groups/${encodeURIComponent(id)}/join/`, 'POST', data),
     leave: (id, data = null) =>
@@ -66,6 +86,13 @@ export const backendApi = {
     invitations: (id) => request(`/groups/${encodeURIComponent(id)}/invitations/`),
     createInvitation: (id, data) =>
       request(`/groups/${encodeURIComponent(id)}/invitations/`, 'POST', data),
+  },
+
+  subjects: createResource('/subjects'),
+
+  inviteLinks: {
+    preview: (token) => request(`/invite-links/${encodeURIComponent(token)}/`),
+    accept: (token) => request(`/invite-links/${encodeURIComponent(token)}/accept/`, 'POST', {}),
   },
 
   invitations: {
@@ -81,6 +108,11 @@ export const backendApi = {
   },
 
   study: {
+    enrollment: (code, is_active) => request(`/study/${encodeURIComponent(code)}/enrollment/`, 'PUT', { is_active }),
+    reveal: (turn_id) => request('/study/reveal/', 'POST', { turn_id }),
+    settings: () => request('/study/settings/'),
+    saveSettings: (data) => request('/study/settings/', 'PUT', data),
+    history: (query = {}) => request(`/study/history/${normalizeQuery(pageQuery(query))}`),
     dueCards: () => request('/study/due_cards/'),
     dueCardsByDeck: (id) =>
       request(`/study/${encodeURIComponent(id)}/due_cards/`),

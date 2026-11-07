@@ -1,8 +1,14 @@
 let dashboardCache = null;
+let scope = null;
+const currentScope = () => typeof localStorage === 'undefined' ? null : localStorage.getItem('kooleh:session');
 
-export const getDashboardCache = () => dashboardCache;
+export const getDashboardCache = () => {
+  if (scope !== currentScope()) { dashboardCache = null; scope = currentScope(); }
+  return dashboardCache;
+};
 
 export const setDashboardCache = (nextValue) => {
+  scope = currentScope();
   dashboardCache = nextValue
     ? {
         decks: Array.isArray(nextValue.decks) ? nextValue.decks : [],
@@ -17,8 +23,9 @@ export const setDashboardCache = (nextValue) => {
 };
 
 const mutateDashboardCache = (updater) => {
-  if (!dashboardCache) return;
-  const nextValue = updater(dashboardCache);
+  const current = getDashboardCache();
+  if (!current) return;
+  const nextValue = updater(current);
   if (!nextValue) return;
   setDashboardCache(nextValue);
 };

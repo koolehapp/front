@@ -104,3 +104,28 @@ body.dark-theme {
     animation: none !important;
   }
 }
+
+:focus-visible { outline: 3px solid var(--duo-blue); outline-offset: 3px; }
+button, input, select, textarea { font: inherit; }
+a { color: var(--duo-green); text-decoration: none; }
+a:not([class]):hover { text-decoration: underline; }
+button, a, input, select { touch-action: manipulation; }
+.account-panel { width: min(100% - 2rem, 34rem); margin: 2rem auto; padding: 1.25rem; border: 1px solid var(--duo-gray); border-radius: 1rem; background: var(--duo-bg); line-height: 1.9; overflow-wrap: anywhere; }
+.account-panel form, .form-stack { display: grid; gap: .8rem; }
+.account-panel label, .form-stack label { display: grid; gap: .35rem; min-width: 0; }
+.account-panel input, .form-stack input, .form-stack select, .form-stack textarea, .filters select { width: 100%; min-width: 0; border: 1px solid var(--duo-gray); border-radius: .65rem; padding: .6rem; color: var(--duo-text); background: var(--duo-bg); }
+.filters { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: 1rem; align-items: end; }
+.filters label { display: grid; gap: .3rem; flex: 1 1 8rem; min-width: 0; }
+.pagination, .inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-block: 1rem; }
+.pagination { justify-content: center; }
+.publication { border-block-start: 1px solid var(--duo-gray); padding-block: .75rem; margin-block: .75rem; line-height: 1.8; }
+.publication p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.status-label { display: inline-block; font-size: .8rem; padding: .15rem .55rem; border: 1px solid var(--duo-gray); border-radius: .5rem; }
+.field-error { color: var(--duo-red); white-space: pre-wrap; overflow-wrap: anywhere; }
+.plain-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.summary-box { background: var(--duo-bg); border: 1px solid var(--duo-gray); border-radius: 1rem; padding: 1rem; margin-block: 1rem; }
+.summary-box h2 { margin-top: 0; font-size: 1rem; }
+.periods { display: grid; gap: .6rem; grid-template-columns: repeat(4, minmax(0,1fr)); }
+.periods > div { min-width: 0; padding: .6rem; border: 1px solid var(--duo-gray); border-radius: .6rem; overflow-wrap: anywhere; }
+@media (max-width: 899px) { .periods { grid-template-columns: 1fr; } }
+@media (prefers-contrast: more) { .status-label, .summary-box, .account-panel { border-color: currentColor; } }

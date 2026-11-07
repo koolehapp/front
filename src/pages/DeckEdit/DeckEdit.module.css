@@ -217,3 +217,6 @@
 .refreshButton svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .refreshing svg { animation: refresh-spin .8s linear infinite; }
 @keyframes refresh-spin { to { transform: rotate(360deg); } }
+.form select { width: 100%; min-width: 0; padding: .6rem; border: 1px solid var(--duo-gray); border-radius: .6rem; color: var(--duo-text); background: var(--duo-bg); }
+.cardItem { align-items: start; flex-wrap: wrap; }
+.cardContent { flex: 1 1 12rem; }

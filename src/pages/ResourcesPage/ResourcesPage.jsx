@@ -1,8 +1,9 @@
 import { useCallback, useContext, useEffect, useState, useRef } from 'react';
-import { AuthContext } from '../../contexts/AuthContext';
+import { AuthContext } from '../../contexts/auth-context';
 import { useToast } from '../../hooks/useToast';
 import { backendApi } from '../../services/backendApi';
 import Button from '../../components/Button/Button';
+import ButtonLink from '../../components/Button/ButtonLink';
 import styles from './ResourcesPage.module.css';
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
@@ -46,7 +47,6 @@ export default function ResourcesPage() {
 
   useEffect(() => {
     // Start the external API load on mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchResources();
     backendApi.groups.list()
       .then((data) => setGroups(rows(data).filter((group) => group.is_member)))
@@ -227,7 +227,7 @@ export default function ResourcesPage() {
                 </div>
                 {resource.resource_type === 'image' && <ImagePreview resource={resource} />}
                 {resource.description && <p>{resource.description}</p>}
-                {resource.source && <a href={resource.source} target="_blank" rel="noreferrer">مشاهده منبع</a>}
+                {resource.source && <ButtonLink href={resource.source} target="_blank" rel="noreferrer">مشاهده منبع</ButtonLink>}
                 {owned && (
                   <details className={styles.management}>
                     <summary>مدیریت منبع</summary>

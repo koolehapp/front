@@ -21,7 +21,7 @@ if (fs.existsSync(indexSrc)) {
     fs.unlinkSync(indexDest);
   }
   fs.renameSync(indexSrc, indexDest);
-  console.log('✅ index.html moved to backend/templates/');
+  process.stdout.write('✅ index.html moved to backend/templates/\n');
 } else {
   console.warn('⚠️ index.html not found in backend/assets');
 }

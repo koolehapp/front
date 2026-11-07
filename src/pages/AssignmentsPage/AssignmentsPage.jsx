@@ -1,10 +1,16 @@
 import { useState, useEffect, useCallback, useRef, useContext } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import PublicationActions from '../../components/PublicationActions/PublicationActions';
+import Pagination from '../../components/Pagination/Pagination';
+import { pageNumber } from '../../utils/pagination';
+import { errorMessage } from '../../utils/errors';
+import { setDashboardCache } from '../../state/dashboardCache';
 import { backendApi } from '../../services/backendApi';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
 import Loader from '../../components/Loader/Loader';
-import { AuthContext } from '../../contexts/AuthContext';
-import { canManageAssignment } from '../../utils/access';
+import { AuthContext } from '../../contexts/auth-context';
+import { canManageAssignment, contentStatus } from '../../utils/access';
 import { localDeadline, assignmentPayload } from '../../utils/assignmentForm';
 import styles from './AssignmentsPage.module.css';
 
@@ -13,8 +19,17 @@ export default function AssignmentsPage() {
   const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
-  const [activeTab, setActiveTab] = useState('approved');
+  const [params, setParams] = useSearchParams();
+  const selectedStatus = params.get('publication_status') || 'published';
+  const groupFilter = params.get('group') || '';
+  const page = pageNumber(params.get('page'));
+  const [pageData, setPageData] = useState(null);
+  const activeTab = selectedStatus === 'published' ? 'approved' : 'pending';
+  const changeStatus = (status) => { const next = new URLSearchParams(params); next.delete('page'); next.set('publication_status', status); setParams(next); };
+  const setActiveTab = (tab) => changeStatus(tab === 'approved' ? 'published' : 'pending');
   const { showToast } = useToast();
+  const requestVersion = useRef(0);
+  const actionLock = useRef(false);
   const tabRefs = useRef({});
   const tabsContainerRef = useRef(null);
   const [indicatorStyle, setIndicatorStyle] = useState({ width: 0, left: 0 });
@@ -69,41 +84,32 @@ export default function AssignmentsPage() {
   }, [showToast]);
 
   const fetchAssignments = useCallback(async () => {
-    setError('');
+    const version = ++requestVersion.current;
+    setLoading(true); setError('');
     try {
-      const data = await backendApi.assignments.list();
+      const data = await backendApi.assignments.list({ page, group: groupFilter, publication_status: selectedStatus });
+      if (version !== requestVersion.current) return;
+      setPageData(data);
       setAssignments(Array.isArray(data) ? data : data?.results || []);
     } catch (err) {
-      setError(err.message);
+      if (version === requestVersion.current) { setError(errorMessage(err)); setAssignments([]); }
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
-  }, []);
+  }, [page, groupFilter, selectedStatus]);
 
   useEffect(() => {
     // Start the external API load on mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchAssignments();
+    return () => { requestVersion.current += 1; };
   }, [fetchAssignments]);
-
-  const handleApprove = async (id) => {
-    setActionLoading(id);
-    try {
-      await backendApi.assignments.approve(id);
-      showToast('تکلیف تایید شد', 'success');
-      await fetchAssignments();
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      setActionLoading(null);
-    }
-  };
 
   const handleDelete = async (id) => {
     if (!confirm('آیا از حذف این تکلیف اطمینان دارید؟')) return;
     setActionLoading(id);
     try {
       await backendApi.assignments.destroy(id);
+      setDashboardCache(null);
       showToast('تکلیف حذف شد', 'success');
       await fetchAssignments();
     } catch (err) {
@@ -127,22 +133,26 @@ export default function AssignmentsPage() {
       showToast('لطفاً گروه و عنوان را وارد کنید', 'error');
       return;
     }
+    if (actionLock.current) return;
+    actionLock.current = true;
     setSubmitting(true);
     try {
       const save = editingTask ? (payload) => backendApi.assignments.partialUpdate(editingTask.id, payload) : backendApi.assignments.create;
       await save(assignmentPayload(formData, editingTask));
+      setDashboardCache(null);
       showToast(editingTask ? 'تکلیف ذخیره شد' : 'تکلیف جدید ایجاد شد', 'success');
       setShowModal(false);
       await fetchAssignments();
     } catch (err) {
       showToast(err.message, 'error');
     } finally {
+      actionLock.current = false;
       setSubmitting(false);
     }
   };
 
-  const pending = assignments.filter(a => !a.is_approved);
-  const approved = assignments.filter(a => a.is_approved);
+  const pending = assignments.filter(a => contentStatus(a) !== 'published');
+  const approved = assignments.filter(a => contentStatus(a) === 'published');
 
   if (loading) return <Loader />;
 
@@ -150,7 +160,7 @@ export default function AssignmentsPage() {
     <div className={styles.container}>
       {error && <div role="alert">{error}<Button onClick={fetchAssignments}>تلاش دوباره</Button></div>}
       <div className={styles.header}>
-        <h2>تکالیف</h2>
+        <h2>کارهای کلاس</h2>
         <Button size="sm" fullWidth={false} variant="primary" disabled={!groups.length} onClick={() => openModal()}>➕ جدید</Button>
       </div>
 
@@ -168,7 +178,7 @@ export default function AssignmentsPage() {
             className={`${styles.tab} ${activeTab === 'pending' ? styles.activeTab : ''}`}
             onClick={() => setActiveTab('pending')}
           >
-            نیاز به تایید
+            پیشنهادها
             {pending.length > 0 && <span className={styles.badge}>{pending.length}</span>}
           </button>
           <div
@@ -201,8 +211,8 @@ export default function AssignmentsPage() {
                     <span> مهلت: {task.ends_at ? new Date(task.ends_at).toLocaleDateString('fa-IR') : 'نامشخص'}</span>
                   </div>
                   <div className={styles.actions}>
-                    {!task.is_approved && task.can_approve && <Button size="sm" variant="warning" onClick={() => handleApprove(task.id)} loading={actionLoading === task.id}>✓ تأیید</Button>}
-                    {canManageAssignment(task, user) && <>
+                    <PublicationActions content={task} resource="assignments" group={groups.find((item) => item.id === task.group)} onChange={fetchAssignments} />
+                    {canManageAssignment(task, user, groups.find((item) => item.id === task.group)) && <>
                       <Button size="sm" variant="outline" onClick={() => openModal(task)} disabled={actionLoading === task.id}>ویرایش</Button>
                       <Button size="sm" variant="danger" onClick={() => handleDelete(task.id)} loading={actionLoading === task.id}>حذف</Button>
                     </>}
@@ -214,6 +224,8 @@ export default function AssignmentsPage() {
         </>
       )}
 
+      {activeTab === 'pending' && <label className="filters">وضعیت پیشنهاد<select aria-label="وضعیت پیشنهاد" value={selectedStatus} onChange={(e) => changeStatus(e.target.value)}><option value="draft">پیش‌نویس</option><option value="pending">در انتظار تأیید</option><option value="rejected">ردشده</option></select></label>}
+      <Pagination data={pageData} page={page} onChange={(value) => { const next = new URLSearchParams(params); next.set('page', value); setParams(next); }} />
       {activeTab === 'pending' && (
         <>
           {pending.length === 0 ? (
@@ -234,8 +246,8 @@ export default function AssignmentsPage() {
                     <span> مهلت: {task.ends_at ? new Date(task.ends_at).toLocaleDateString('fa-IR') : 'نامشخص'}</span>
                   </div>
                   <div className={styles.actions}>
-                    {!task.is_approved && task.can_approve && <Button size="sm" variant="warning" onClick={() => handleApprove(task.id)} loading={actionLoading === task.id}>✓ تأیید</Button>}
-                    {canManageAssignment(task, user) && <>
+                    <PublicationActions content={task} resource="assignments" group={groups.find((item) => item.id === task.group)} onChange={fetchAssignments} />
+                    {canManageAssignment(task, user, groups.find((item) => item.id === task.group)) && <>
                       <Button size="sm" variant="outline" onClick={() => openModal(task)} disabled={actionLoading === task.id}>ویرایش</Button>
                       <Button size="sm" variant="danger" onClick={() => handleDelete(task.id)} loading={actionLoading === task.id}>حذف</Button>
                     </>}
@@ -252,7 +264,7 @@ export default function AssignmentsPage() {
         <div className={styles.modalOverlay} onClick={closeModal}>
           <div role="dialog" aria-modal="true" aria-label={editingTask ? 'ویرایش تکلیف' : 'ایجاد تکلیف'} className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
             <h3>{editingTask ? 'ویرایش تکلیف' : 'ایجاد تکلیف جدید'}</h3>
-            {editingTask?.is_approved && <p>با تغییر تکلیف، تأیید قبلی لغو می‌شود و نیاز به تأیید دوباره خواهد داشت.</p>}
+
             <form onSubmit={handleSubmit}>
               <div className={styles.formGroup}>
                 <label htmlFor="assignment-group">گروه</label>

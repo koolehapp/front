@@ -1,10 +1,11 @@
-import { useState, useContext, useEffect, useCallback } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { AuthContext } from '../../contexts/AuthContext';
+import { useState, useContext, useEffect, useCallback, useRef } from 'react';
+import { useNavigate, Link, Navigate } from 'react-router-dom';
+import { AuthContext } from '../../contexts/auth-context';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
 import Input from '../../components/Input/Input';
 import styles from './Login.module.css';
+import { loginDestination, pendingInvite } from '../../utils/destination';
 
 const GOOGLE_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -49,13 +50,14 @@ const loadGoogleIdentityServices = () => {
 };
 
 export default function Login() {
+  const locked = useRef(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [googleError, setGoogleError] = useState('');
 
-  const { login, loginWithGoogle, loginWithGoogleCode } = useContext(AuthContext);
+  const { token, login, loginWithGoogle, loginWithGoogleCode } = useContext(AuthContext);
   const { showToast } = useToast();
   const navigate = useNavigate();
 
@@ -67,7 +69,7 @@ export default function Login() {
       const result = await loginWithGoogle(response.credential);
       if (!result.success) throw new Error(result.error || 'ورود با گوگل انجام نشد.');
       showToast('ورود با گوگل موفق بود', 'success');
-      navigate('/');
+      navigate(loginDestination(), { replace: true });
     } catch (loginError) {
       setGoogleError(loginError.message || 'ورود با گوگل انجام نشد.');
     } finally {
@@ -83,7 +85,7 @@ export default function Login() {
       const result = await loginWithGoogleCode(response.code);
       if (!result.success) throw new Error(result.error || 'ورود با گوگل انجام نشد.');
       showToast('ورود با گوگل موفق بود', 'success');
-      navigate('/');
+      navigate(loginDestination(), { replace: true });
     } catch (loginError) {
       setGoogleError(loginError.message || 'ورود با گوگل انجام نشد.');
     } finally {
@@ -93,7 +95,7 @@ export default function Login() {
 
   const openGoogleLogin = useCallback(async () => {
     if (!GOOGLE_CLIENT_ID) {
-      setGoogleError('برای ورود با گوگل، VITE_GOOGLE_CLIENT_ID را در تنظیمات فرانت‌اند وارد کنید.');
+      setGoogleError('ورود با گوگل در دسترس نیست. با ایمیل یا نام کاربری وارد شوید.');
       return;
     }
     setGoogleError('');
@@ -139,6 +141,8 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (locked.current) return;
+    locked.current = true;
     setError('');
     setLoading(true);
 
@@ -146,30 +150,34 @@ export default function Login() {
       const result = await login(username, password);
       if (result.success) {
         showToast('ورود موفق بود', 'success');
-        navigate('/');
+        navigate(loginDestination(), { replace: true });
       } else {
         setError(result.error);
       }
     } catch {
       setError('خطا در ارتباط با سرور');
     } finally {
+      locked.current = false;
       setLoading(false);
     }
   };
 
+  if (token) return <Navigate to={loginDestination()} replace />;
   return (
-    <div className={styles.container}>
+    <div className={styles.container} dir="rtl">
       <h1 className={styles.title}>Kooleh</h1>
-      <p className={styles.subtitle}>یادگیری با جعبه لایتنر</p>
+      <p className={styles.subtitle}>آسون یاد بگیر</p>
 
-      {(error || !GOOGLE_CLIENT_ID) && (
-        <div className={styles.error}>
-          {error || 'تنظیم شناسهٔ ورود گوگل در فرانت انجام نشده است'}
+      {error && (
+        <div className={styles.error} role="alert">
+          {error}
         </div>
       )}
 
+      {pendingInvite() && <p>پس از ورود به دعوت کلاس برمی‌گردید.</p>}
       <form onSubmit={handleSubmit} className={styles.form}>
         <Input
+          autoComplete="username"
           placeholder="نام کاربری یا ایمیل"
           value={username}
           className={styles.input}
@@ -179,6 +187,7 @@ export default function Login() {
         />
         <Input
           type="password"
+          autoComplete="current-password"
           placeholder="رمز عبور"
           value={password}
           className={styles.input}
@@ -232,9 +241,7 @@ export default function Login() {
       </div>
 
       <div className={styles.links}>
-        <Link to="/forgot-password" className={styles.link}>
-          فراموشی رمز
-        </Link>
+        <Link to="/register" className={styles.link}>ساخت حساب</Link> · <Link to="/resend-email" className={styles.link}>تأیید ایمیل</Link>
       </div>
     </div>
   );

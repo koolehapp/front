@@ -11,8 +11,6 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   });
 }
 
-document.addEventListener('contextmenu', (e) => e.preventDefault());
-
 ReactDOM.createRoot(document.getElementById('root')).render(
     <App />
 )

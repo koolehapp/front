@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useContext } from 'react';
-import { ThemeContext } from '../../contexts/ThemeContext';
+import { ThemeContext } from '../../contexts/theme-context';
 import styles from './BottomNav.module.css';
 
 export default function BottomNav() {

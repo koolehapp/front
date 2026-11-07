@@ -38,7 +38,7 @@
   border-radius: 12px;
   box-shadow: 0 6px 20px #0002;
 }
-.viewOptions button {
+.viewOptions a {
   display: block;
   width: 100%;
   padding: 10px 12px;
@@ -51,8 +51,7 @@
   text-align: start;
   cursor: pointer;
 }
-.viewOptions button:hover,
-.viewOptions button[aria-pressed="true"] { background: color-mix(in srgb, var(--duo-green) 12%, transparent); }
+.viewOptions a:hover { background: color-mix(in srgb, var(--duo-green) 12%, transparent); }
 .search {
   display: flex;
   align-items: stretch;

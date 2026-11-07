@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useContext } from 'react';
-import { ThemeContext } from '../../contexts/ThemeContext';
-import { AuthContext } from '../../contexts/AuthContext';
+import { ThemeContext } from '../../contexts/theme-context';
+import { AuthContext } from '../../contexts/auth-context';
 import styles from './Sidebar.module.css';
 
 export default function Sidebar() {

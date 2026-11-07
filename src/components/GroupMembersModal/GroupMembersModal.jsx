@@ -1,7 +1,9 @@
-import { useContext, useState } from 'react';
+import { useContext, useState, useEffect, useRef } from 'react';
+import InviteLinks from '../InviteLinks/InviteLinks';
+import { setDashboardCache } from '../../state/dashboardCache';
 import styles from './GroupMembersModal.module.css';
 import Button from '../Button/Button';
-import { AuthContext } from '../../contexts/AuthContext';
+import { AuthContext } from '../../contexts/auth-context';
 import { useToast } from '../../hooks/useToast';
 import { backendApi } from '../../services/backendApi';
 
@@ -17,6 +19,22 @@ export default function GroupMembersModal({
   const [inviteUsername, setInviteUsername] = useState('');
   const [expiryDays, setExpiryDays] = useState(7);
   const [working, setWorking] = useState(null);
+  const dialog = useRef(null);
+  useEffect(() => {
+    const before = document.activeElement;
+    const node = dialog.current;
+    node?.focus();
+    const keydown = (event) => {
+      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Tab') return;
+      const items = [...node.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]')];
+      const first = items[0], last = items.at(-1);
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === node)) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    };
+    node?.addEventListener('keydown', keydown);
+    return () => { node?.removeEventListener('keydown', keydown); before?.focus(); };
+  }, [onClose]);
   if (!group) return null;
 
   const managerRole = group.current_role;
@@ -27,6 +45,7 @@ export default function GroupMembersModal({
     setWorking(key);
     try {
       await action();
+      setDashboardCache(null);
       showToast(successMessage, 'success');
       await onRefresh?.();
       return true;
@@ -72,7 +91,7 @@ export default function GroupMembersModal({
 
   return (
     <div className={styles.modalOverlay} onClick={onClose}>
-      <div className={styles.modalContent} onClick={(event) => event.stopPropagation()}>
+      <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="اعضا و دعوت‌های کلاس" className={styles.modalContent} onClick={(event) => event.stopPropagation()}>
         <div className={styles.modalHeader}>
           <div className={styles.modalTitleWrap}>
             <div>
@@ -123,7 +142,7 @@ export default function GroupMembersModal({
           })}
         </div>
 
-        {isManager && !group.is_public && (
+        {isManager && (
           <section className={styles.invitationSection}>
             <h4>دعوت به گروه خصوصی</h4>
             <form onSubmit={invite} className={styles.inviteForm}>
@@ -161,9 +180,7 @@ export default function GroupMembersModal({
           </section>
         )}
 
-        {isManager && group.is_public && (
-          <p className={styles.invitationHint}>برای گروه عمومی، کاربران از گزینهٔ عضویت استفاده می‌کنند.</p>
-        )}
+        <InviteLinks group={group} />
 
         {group.isMember && group.current_role !== 'owner' && (
           <div className={styles.modalFooter}>
