@@ -1,5 +1,5 @@
 import { useCallback, useContext, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { AuthContext } from '../../contexts/auth-context';
 import { backendApi } from '../../services/backendApi';
 import { useRemote } from '../../hooks/useRemote';
@@ -13,6 +13,7 @@ import Loader from '../../components/Loader/Loader';
 import styles from '../DashboardHome/DashboardHome.module.css';
 
 export default function DecksPage({ fixedGroup }) {
+  const location = useLocation();
   const { user } = useContext(AuthContext);
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get('search') || '');
@@ -48,8 +49,8 @@ export default function DecksPage({ fixedGroup }) {
   };
   return <div className={styles.container}>
     <div className="inline-actions"><h2>{fixedGroup ? 'دسته‌های کلاس' : 'دسته‌های مطالعه'}</h2>{fixedGroup ?
-      <Link className={styles.createDeck} aria-label="ساخت دسته" title="ساخت دسته" to={`/deck/new?group=${group}`}>＋</Link> :
-      <ButtonLink to={`/deck/new${group ? `?group=${group}` : ''}`}>ساخت دسته</ButtonLink>}</div>
+      <Link className={styles.createDeck} aria-label="ساخت دسته" title="ساخت دسته" to={`/deck/new?group=${group}`} state={{ backgroundLocation: location }}>＋</Link> :
+      <ButtonLink to={`/deck/new${group ? `?group=${group}` : ''}`} state={{ backgroundLocation: location }}>ساخت دسته</ButtonLink>}</div>
     <form role="search" className="filters" onSubmit={(e) => { e.preventDefault(); change('search', search.trim()); }}>
       <label>جست‌وجو<input value={search} onChange={(e) => setSearch(e.target.value)} type="search" /></label>
       <Button type="submit" size="sm" fullWidth={false}>جست‌وجو</Button>

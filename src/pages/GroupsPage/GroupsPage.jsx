@@ -1,10 +1,10 @@
 import { setDashboardCache } from '../../state/dashboardCache';
 import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { backendApi } from '../../services/backendApi';
 import { groupService } from '../../services/groupService';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
-import ButtonLink from '../../components/Button/ButtonLink';
 import GroupMembersModal from '../../components/GroupMembersModal/GroupMembersModal';
 import { canEditGroup, canDeleteGroup } from '../../utils/access';
 import styles from './GroupsPage.module.css';
@@ -13,6 +13,7 @@ const GROUP_ACCENTS = ['#1aa0de', '#3fa005', '#f6c400', '#ff8c42', '#ff4b4b'];
 const rows = (data) => (Array.isArray(data) ? data : data?.results || []);
 
 export default function GroupsPage() {
+  const navigate = useNavigate();
   const [groups, setGroups] = useState([]);
   const [invitations, setInvitations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -53,6 +54,7 @@ export default function GroupsPage() {
 
   useEffect(() => {
     // Start the external API load on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchGroups();
     fetchInvitations();
   }, [fetchGroups, fetchInvitations]);
@@ -204,7 +206,20 @@ export default function GroupsPage() {
       {groups.length > 0 && (
         <div className={styles.grid}>
           {groups.map((group) => (
-            <div key={group.id} className={styles.card}>
+            <div
+              key={group.id}
+              className={`${styles.card} ${group.isMember ? styles.clickableCard : ''}`}
+              onClick={() => group.isMember && navigate(`/groups/${group.id}`)}
+              onKeyDown={(event) => {
+                if (group.isMember && (event.key === 'Enter' || event.key === ' ')) {
+                  event.preventDefault();
+                  navigate(`/groups/${group.id}`);
+                }
+              }}
+              role={group.isMember ? 'link' : undefined}
+              tabIndex={group.isMember ? 0 : undefined}
+              aria-label={group.isMember ? `ورود به گروه ${group.name}` : undefined}
+            >
               <div className={styles.cardHeader}>
                 <div className={styles.avatar} style={{ backgroundColor: group.accent }}>
                   {group.name?.[0] || 'G'}
@@ -221,8 +236,7 @@ export default function GroupsPage() {
 
               {group.description && <p className={styles.description}>{group.description}</p>}
 
-              <div className={styles.cardActions}>
-                {group.isMember && <ButtonLink to={`/groups/${group.id}`}>محتوای کلاس</ButtonLink>}
+              <div className={styles.cardActions} onClick={(event) => event.stopPropagation()}>
                 {canEditGroup(group) && <Button size="sm" fullWidth={false} variant="outline" onClick={() => openModal(group)}>ویرایش گروه</Button>}
                 {canDeleteGroup(group) && <Button size="sm" fullWidth={false} variant="danger" loading={actionLoading === group.id} onClick={() => deleteGroup(group)}>حذف گروه</Button>}
 

@@ -38,6 +38,15 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
 }
 
+.clickableCard {
+  cursor: pointer;
+}
+
+.clickableCard:focus-visible {
+  outline: 3px solid var(--duo-green);
+  outline-offset: 3px;
+}
+
 .cardHeader {
   display: flex;
   gap: 16px;
@@ -143,6 +152,7 @@
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -243,6 +253,13 @@
     align-items: stretch;
     flex-direction: column;
   }
-}.modalContent { max-height: calc(100dvh - 40px); overflow-y: auto; }
+}
+.modalContent {
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.modalContent::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .cardActions { flex-wrap: wrap; }
 .description, .cardInfo h3 { overflow-wrap: anywhere; }

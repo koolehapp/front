@@ -1,11 +1,14 @@
 import { useContext, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AuthContext } from '../../contexts/auth-context';
 import { useToast } from '../../hooks/useToast';
 import Button from '../../components/Button/Button';
 import { backendApi } from '../../services/backendApi';
+import StudyPreferences from '../../components/StudyPreferences/StudyPreferences';
 import styles from './ProfilePage.module.css';
 
 export default function ProfilePage() {
+  const location = useLocation();
   const { user, updateUser } = useContext(AuthContext);
   const { showToast } = useToast();
   const [editing, setEditing] = useState(false);
@@ -53,6 +56,7 @@ export default function ProfilePage() {
           <Button onClick={() => setEditing(true)}>ویرایش پروفایل</Button>
         </div>
       )}
+      <StudyPreferences key={location.hash} />
     </div>
   );
 }

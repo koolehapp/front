@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { ToastProvider } from './contexts/ToastContext';
@@ -17,6 +17,7 @@ import AssignmentsPage from './pages/AssignmentsPage/AssignmentsPage';
 import ProfilePage from './pages/ProfilePage/ProfilePage';
 import DeckEdit from './pages/DeckEdit/DeckEdit';
 import Study from './pages/Study/Study';
+import Reading from './pages/Study/Reading';
 import ResourcesPage from './pages/ResourcesPage/ResourcesPage';
 
 function App() {
@@ -26,7 +27,20 @@ function App() {
         <AuthProvider>
           <ToastProvider>
             <Toast />
-            <Routes>
+            <AppRoutes />
+          </ToastProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </BrowserRouter>
+  );
+}
+
+function AppRoutes() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const backgroundLocation = location.state?.backgroundLocation;
+  return <>
+            <Routes location={backgroundLocation || location}>
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Account />} />
               <Route path="/resend-email" element={<Account mode="resend" />} />
@@ -43,15 +57,13 @@ function App() {
                 <Route path="/profile" element={<ProfilePage />} />
               </Route>
               <Route path="/deck/new" element={<ProtectedRoute><DeckEdit /></ProtectedRoute>} />
-              <Route path="/deck/:code" element={<ProtectedRoute><DeckEdit /></ProtectedRoute>} />
+              <Route path="/deck/:code" element={<ProtectedRoute><Reading /></ProtectedRoute>} />
+              <Route path="/deck/:code/reading" element={<ProtectedRoute><Reading /></ProtectedRoute>} />
               <Route path="/deck/:code/edit" element={<ProtectedRoute><DeckEdit /></ProtectedRoute>} />
               <Route path="/study/:code?" element={<ProtectedRoute><Study /></ProtectedRoute>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-          </ToastProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </BrowserRouter>
-  );
+            {backgroundLocation && <Routes><Route path="/deck/new" element={<ProtectedRoute><DeckEdit modal onClose={() => navigate(-1)} /></ProtectedRoute>} /></Routes>}
+          </>;
 }
 export default App;

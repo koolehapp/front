@@ -4,8 +4,9 @@ import { backendApi } from '../../services/backendApi';
 import { canModerate, contentStatus } from '../../utils/access';
 import { errorMessage, publicationLabel, persianDate } from '../../utils/errors';
 import { setDashboardCache } from '../../state/dashboardCache';
+import { assignmentsChanged } from '../../state/assignments';
 import Button from '../Button/Button';
-export default function PublicationActions({ content, group, resource = 'decks', onChange }) {
+export default function PublicationActions({ content, group, resource = 'decks', onChange, onBusyChange, onAccessLost }) {
   const { user } = useContext(AuthContext);
   const [working, setWorking] = useState('');
   const [rejecting, setRejecting] = useState(false);
@@ -14,16 +15,17 @@ export default function PublicationActions({ content, group, resource = 'decks',
   const locked = useRef(false);
   const status = contentStatus(content);
   const manager = canModerate(content, group);
-  const author = user?.username && [content.creator, content.created_by].includes(user.username);
+  const author = user?.username && [content.creator, content.created_by].includes(user.username) && (resource !== 'assignments' || group?.is_member);
   if (!content.group) return null;
   const run = async (action) => {
     if (locked.current) return;
-    locked.current = true; setWorking(action); setError('');
+    locked.current = true; setWorking(action); setError(''); onBusyChange?.(true);
     try {
       const value = await backendApi[resource][action](content.code || content.id, reason.trim());
-      setDashboardCache(null); setRejecting(false); setReason(''); onChange?.(value);
-    } catch (err) { setError(errorMessage(err)); }
-    finally { locked.current = false; setWorking(''); }
+      if (resource === 'assignments') assignmentsChanged(); else setDashboardCache(null);
+      setRejecting(false); setReason(''); await onChange?.(value);
+    } catch (err) { setError(errorMessage(err)); if ([403, 404].includes(err.status)) onAccessLost?.(err); }
+    finally { locked.current = false; setWorking(''); onBusyChange?.(false); }
   };
   return <section className="publication" aria-label="وضعیت انتشار">
     <span className="status-label">{publicationLabel(status)}</span>

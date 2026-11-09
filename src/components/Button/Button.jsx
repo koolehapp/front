@@ -2,6 +2,7 @@ import styles from './Button.module.css';
 import clsx from 'clsx';
 
 export default function Button({
+  type = 'button',
   variant = 'primary',
   size,
   fullWidth = true,
@@ -15,6 +16,7 @@ export default function Button({
 
   return (
     <button
+      type={type}
       className={clsx(
         styles.btn,
         styles[variant],

@@ -14,7 +14,7 @@ import BulkCardEditor from '../../components/BulkCardEditor/BulkCardEditor';
 import PublicationActions from '../../components/PublicationActions/PublicationActions';
 import Pagination from '../../components/Pagination/Pagination';
 import styles from './DeckEdit.module.css';
-export default function DeckEdit() {
+export default function DeckEdit({ modal = false, onClose }) {
   const { code } = useParams();
   const { pathname } = useLocation();
   const [params] = useSearchParams();
@@ -28,11 +28,11 @@ export default function DeckEdit() {
     return { deck, cards: cards.sort((a, b) => a.position - b.position || a.id - b.id), group };
   }, [code]);
   const { data, loading, error, refresh } = useRemote(load);
-  if (loading) return <main className={styles.loadingPage}><Loader /></main>;
-  if (error) return <main className="account-panel"><p role="alert">{errorMessage(error)}</p><Button onClick={refresh}>تلاش دوباره</Button><ButtonLink to="/">بازگشت</ButtonLink></main>;
-  return <DeckWorkspace key={code || 'new'} initial={data} section={params.get('section')} initialGroup={params.get('group')} editing={pathname.endsWith('/edit') || !code} />;
+  const content = loading ? <main className={styles.loadingPage}><Loader /></main> : error ? <main className="account-panel"><p role="alert">{errorMessage(error)}</p><Button onClick={refresh}>تلاش دوباره</Button><ButtonLink to="/">بازگشت</ButtonLink></main> : <DeckWorkspace key={code || 'new'} initial={data} section={params.get('section')} initialGroup={params.get('group')} editing={pathname.endsWith('/edit') || !code} modal={modal} onClose={onClose} />;
+  if (!modal) return content;
+  return <div className={styles.modalOverlay} onClick={onClose}><section className={styles.modalRoute} role="dialog" aria-modal="true" aria-label="ساخت دسته" onClick={(event) => event.stopPropagation()}>{content}</section></div>;
 }
-function DeckWorkspace({ initial, section, initialGroup, editing }) {
+function DeckWorkspace({ initial, section, initialGroup, editing, modal, onClose }) {
   const { user } = useContext(AuthContext);
   const [deck, setDeck] = useState(initial.deck);
   const [cards, setCards] = useState(initial.cards);
@@ -99,7 +99,7 @@ function DeckWorkspace({ initial, section, initialGroup, editing }) {
   };
   const visibleCards = cards.slice((page - 1) * 20, page * 20);
   return <main className={styles.page} dir="rtl"><div className={cardsOnly ? styles.cardsPanel : styles.modalContent}>
-    <header className={styles.header}><h1 className={styles.title}>{isNew ? 'ساخت دسته' : deck.title}</h1><ButtonLink to="/">بازگشت به خانه</ButtonLink></header>
+    <header className={styles.header}><h1 className={styles.title}>{isNew ? 'ساخت دسته' : deck.title}</h1>{modal ? <Button variant="outline" onClick={onClose}>بستن</Button> : <ButtonLink to="/">بازگشت به خانه</ButtonLink>}</header>
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {!isNew && <PublicationActions content={deck} group={group} onChange={setDeck} />}
     {!cardsOnly && editable && editing ? <form className={styles.form} onSubmit={save}><fieldset disabled={Boolean(working)}>

@@ -2,318 +2,211 @@ import { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PublicationActions from '../../components/PublicationActions/PublicationActions';
 import Pagination from '../../components/Pagination/Pagination';
-import { pageNumber } from '../../utils/pagination';
-import { errorMessage } from '../../utils/errors';
-import { setDashboardCache } from '../../state/dashboardCache';
+import { allPages, pageNumber, pageSize, rows } from '../../utils/pagination';
+import { errorMessage, publicationLabel } from '../../utils/errors';
 import { backendApi } from '../../services/backendApi';
-import { useToast } from '../../hooks/useToast';
+import { useRemote } from '../../hooks/useRemote';
 import Button from '../../components/Button/Button';
 import Loader from '../../components/Loader/Loader';
 import { AuthContext } from '../../contexts/auth-context';
-import { canManageAssignment, contentStatus } from '../../utils/access';
-import { localDeadline, assignmentPayload } from '../../utils/assignmentForm';
+import { canManageAssignment, canModerate, contentStatus } from '../../utils/access';
+import { assignmentDeadline, assignmentKinds, personalStatusLabels } from '../../utils/assignmentForm';
+import { assignmentsChanged } from '../../state/assignments';
+import AssignmentEditor from './AssignmentEditor';
 import styles from './AssignmentsPage.module.css';
 
-export default function AssignmentsPage() {
+export default function AssignmentsPage({ fixedGroup, onAccessLost }) {
+  const [params] = useSearchParams();
   const { user } = useContext(AuthContext);
-  const [assignments, setAssignments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(null);
+  // Query/account changes dispose pending UI work and any open editor.
+  return <AssignmentsWorkspace key={`${user?.username || ''}:${fixedGroup?.id || ''}:${params.toString()}`}
+    fixedGroup={fixedGroup} user={user} onAccessLost={onAccessLost} />;
+}
+
+function AssignmentsWorkspace({ fixedGroup, user, onAccessLost }) {
   const [params, setParams] = useSearchParams();
-  const selectedStatus = params.get('publication_status') || 'published';
-  const groupFilter = params.get('group') || '';
+  const groupFilter = fixedGroup ? String(fixedGroup.id) : params.get('group') || '';
+  const subjectFilter = params.get('subject') || '';
+  const kindFilter = Object.hasOwn(assignmentKinds, params.get('kind')) ? params.get('kind') : '';
+  const publication = ['published', 'pending', 'draft', 'rejected'].includes(params.get('publication_status')) ? params.get('publication_status') : 'published';
+  const personalFilter = publication === 'published' && Object.hasOwn(personalStatusLabels, params.get('status')) ? params.get('status') : '';
   const page = pageNumber(params.get('page'));
+  const size = pageSize(params.get('page_size'));
   const [pageData, setPageData] = useState(null);
-  const activeTab = selectedStatus === 'published' ? 'approved' : 'pending';
-  const changeStatus = (status) => { const next = new URLSearchParams(params); next.delete('page'); next.set('publication_status', status); setParams(next); };
-  const setActiveTab = (tab) => changeStatus(tab === 'approved' ? 'published' : 'pending');
-  const { showToast } = useToast();
-  const requestVersion = useRef(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [actionLoading, setActionLoading] = useState(null);
+  const [actionError, setActionError] = useState(null);
+  const [notice, setNotice] = useState('');
+  const [editor, setEditor] = useState(null);
   const actionLock = useRef(false);
-  const tabRefs = useRef({});
-  const tabsContainerRef = useRef(null);
-  const [indicatorStyle, setIndicatorStyle] = useState({ width: 0, left: 0 });
+  const requestVersion = useRef(0);
+  const alive = useRef(true);
+  const loadGroups = useCallback(() => fixedGroup ? Promise.resolve([fixedGroup]) : allPages(backendApi.groups.list), [fixedGroup]);
+  const { data: groupData, loading: groupsLoading, error: groupsError, refresh: retryGroups } = useRemote(loadGroups);
+  const groups = (groupData || []).filter((group) => group.is_member);
+  const loadSubjects = useCallback(() => allPages(backendApi.subjects.list, groupFilter ? { group: groupFilter } : {}), [groupFilter]);
+  const { data: subjects, loading: subjectsLoading, error: subjectsError, refresh: retrySubjects } = useRemote(loadSubjects);
+  const busy = Boolean(actionLoading);
 
-  // modal state
-  const [showModal, setShowModal] = useState(false);
-  const [groups, setGroups] = useState([]);
-  const [formData, setFormData] = useState({ group: '', title: '', description: '', ends_at: '' });
-  const [submitting, setSubmitting] = useState(false);
-  const [editingTask, setEditingTask] = useState(null);
-  const [error, setError] = useState('');
-
-  const updateIndicator = useCallback(() => {
-    const activeElement = tabRefs.current[activeTab];
-    const container = tabsContainerRef.current;
-    if (activeElement && container) {
-      const left = activeElement.offsetLeft;
-      const width = activeElement.offsetWidth;
-      setIndicatorStyle({ width, left });
-    }
-  }, [activeTab]);
-
-  useEffect(() => {
-    requestAnimationFrame(() => {
-      updateIndicator();
-    });
-  }, [activeTab, updateIndicator, loading]);
-
-  useEffect(() => {
-    window.addEventListener('resize', updateIndicator);
-    return () => window.removeEventListener('resize', updateIndicator);
-  }, [updateIndicator]);
-
-  useEffect(() => {
-    if (!loading) {
-      const timer = setTimeout(updateIndicator, 50);
-      return () => clearTimeout(timer);
-    }
-  }, [loading, updateIndicator]);
-
-  // fetch groups for dropdown
-  useEffect(() => {
-    async function loadGroups() {
-      try {
-        const data = await backendApi.groups.list();
-        setGroups((Array.isArray(data) ? data : data?.results || []).filter((group) => group.is_member));
-      } catch (err) {
-        showToast(`خطا در دریافت گروه‌ها: ${err.message}`, 'error');
-      }
-    }
-    loadGroups();
-  }, [showToast]);
-
+  const changeFilters = (changes) => {
+    const next = new URLSearchParams(params);
+    next.delete('page');
+    if (Object.hasOwn(changes, 'group')) next.delete('subject');
+    if (changes.publication_status && changes.publication_status !== 'published') next.delete('status');
+    Object.entries(changes).forEach(([name, value]) => { if (value) next.set(name, value); else next.delete(name); });
+    if (next.toString() === params.toString()) return false;
+    setParams(next);
+    return true;
+  };
   const fetchAssignments = useCallback(async () => {
+    if (!alive.current) return;
     const version = ++requestVersion.current;
-    setLoading(true); setError('');
+    setLoading(true); setError(null);
     try {
-      const data = await backendApi.assignments.list({ page, group: groupFilter, publication_status: selectedStatus });
-      if (version !== requestVersion.current) return;
+      const data = await backendApi.assignments.list({ page, page_size: size, group: groupFilter, subject: subjectFilter,
+        kind: kindFilter, publication_status: publication, status: personalFilter });
+      if (!alive.current || version !== requestVersion.current) return;
       setPageData(data);
-      setAssignments(Array.isArray(data) ? data : data?.results || []);
-    } catch (err) {
-      if (version === requestVersion.current) { setError(errorMessage(err)); setAssignments([]); }
+      if (!rows(data).length && page > 1 && !Array.isArray(data)) {
+        const next = new URLSearchParams(params);
+        next.set('page', String(Math.max(1, Math.ceil(data.count / size))));
+        setParams(next, { replace: true });
+      }
+    } catch (failure) {
+      if (!alive.current || version !== requestVersion.current) return;
+      if (page > 1 && failure.status === 404 && /invalid page/i.test(failure.message || '')) {
+        const next = new URLSearchParams(params); next.delete('page'); setParams(next, { replace: true }); return;
+      }
+      setError(failure); setPageData(null);
+      if (fixedGroup && [403, 404].includes(failure.status) && !/invalid page/i.test(failure.message || '')) onAccessLost?.();
     } finally {
-      if (version === requestVersion.current) setLoading(false);
+      if (alive.current && version === requestVersion.current) setLoading(false);
     }
-  }, [page, groupFilter, selectedStatus]);
+  }, [page, size, groupFilter, subjectFilter, kindFilter, publication, personalFilter, params, setParams, fixedGroup, onAccessLost]);
 
   useEffect(() => {
-    // Start the external API load on mount.
-    fetchAssignments();
-    return () => { requestVersion.current += 1; };
+    alive.current = true;
+    let active = true;
+    Promise.resolve().then(() => { if (active) fetchAssignments(); });
+    return () => { active = false; alive.current = false; requestVersion.current += 1; };
   }, [fetchAssignments]);
 
-  const handleDelete = async (id) => {
-    if (!confirm('آیا از حذف این تکلیف اطمینان دارید؟')) return;
-    setActionLoading(id);
-    try {
-      await backendApi.assignments.destroy(id);
-      setDashboardCache(null);
-      showToast('تکلیف حذف شد', 'success');
-      await fetchAssignments();
-    } catch (err) {
-      showToast(err.message, 'error');
-    } finally {
-      setActionLoading(null);
-    }
+  const handleAccessLost = (failure) => {
+    setEditor(null); setPageData(null); setError(failure || { status: 403 }); retryGroups(); onAccessLost?.();
   };
-
-  const openModal = (task = null) => {
-    setEditingTask(task);
-    setFormData(task ? { group: task.group, title: task.title, description: task.description, ends_at: localDeadline(task.ends_at) } : { group: '', title: '', description: '', ends_at: '' });
-    setShowModal(true);
-  };
-
-  const closeModal = () => { if (!submitting) setShowModal(false); };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!formData.group || !formData.title.trim()) {
-      showToast('لطفاً گروه و عنوان را وارد کنید', 'error');
-      return;
-    }
-    if (actionLock.current) return;
-    actionLock.current = true;
-    setSubmitting(true);
+  const perform = async (task, action) => {
+    const group = groups.find((item) => String(item.id) === String(task.group));
+    if (actionLock.current || !group?.is_member || !user) return;
+    if (action === 'delete' && !window.confirm(`«${task.title}» حذف شود؟`)) return;
+    actionLock.current = true; setActionLoading({ id: task.id, action }); setActionError(null); setNotice('');
     try {
-      const save = editingTask ? (payload) => backendApi.assignments.partialUpdate(editingTask.id, payload) : backendApi.assignments.create;
-      await save(assignmentPayload(formData, editingTask));
-      setDashboardCache(null);
-      showToast(editingTask ? 'تکلیف ذخیره شد' : 'تکلیف جدید ایجاد شد', 'success');
-      setShowModal(false);
+      if (action === 'progress') {
+        if (contentStatus(task) !== 'published') return;
+        await backendApi.assignments.progress(task.id, task.personal_status !== 'done');
+      } else if (action === 'delete') {
+        if (!canModerate(task, group) && !canManageAssignment(task, user, group)) return;
+        await backendApi.assignments.destroy(task.id);
+      }
+      assignmentsChanged();
+      if (!alive.current) return;
+      setNotice(action === 'delete' ? 'کار کلاس حذف شد.' : task.personal_status === 'done' ? 'کار به انجام‌نشده برگشت.' : 'کار برای شما انجام‌شده ثبت شد.');
+      // Re-read server status, order and pagination; never infer overdue in the browser.
       await fetchAssignments();
-    } catch (err) {
-      showToast(err.message, 'error');
+    } catch (failure) {
+      if (!alive.current) return;
+      setActionError({ id: task.id, failure });
+      if ([403, 404].includes(failure.status)) handleAccessLost(failure);
     } finally {
       actionLock.current = false;
-      setSubmitting(false);
+      if (alive.current) setActionLoading(null);
     }
   };
+  const closeEditor = useCallback(() => setEditor(null), []);
+  const saved = (task) => {
+    const created = !editor?.task;
+    setEditor(null); setNotice('کار ذخیره شد.');
+    if (created && task?.id) {
+      const changed = changeFilters({ group: String(task.group), subject: '', kind: '', status: '', publication_status: contentStatus(task) });
+      if (!changed) fetchAssignments();
+    } else fetchAssignments();
+  };
 
-  const pending = assignments.filter(a => contentStatus(a) !== 'published');
-  const approved = assignments.filter(a => contentStatus(a) === 'published');
-
-  if (loading) return <Loader />;
-
-  return (
-    <div className={styles.container}>
-      {error && <div role="alert">{error}<Button onClick={fetchAssignments}>تلاش دوباره</Button></div>}
-      <div className={styles.header}>
-        <h2>کارهای کلاس</h2>
-        <Button size="sm" fullWidth={false} variant="primary" disabled={!groups.length} onClick={() => openModal()}>➕ جدید</Button>
-      </div>
-
-      <div className={styles.tabsWrapper}>
-        <div className={styles.tabs} ref={tabsContainerRef}>
-          <button
-            ref={el => tabRefs.current.approved = el}
-            className={`${styles.tab} ${activeTab === 'approved' ? styles.activeTab : ''}`}
-            onClick={() => setActiveTab('approved')}
-          >
-            تکالیف من
-          </button>
-          <button
-            ref={el => tabRefs.current.pending = el}
-            className={`${styles.tab} ${activeTab === 'pending' ? styles.activeTab : ''}`}
-            onClick={() => setActiveTab('pending')}
-          >
-            پیشنهادها
-            {pending.length > 0 && <span className={styles.badge}>{pending.length}</span>}
-          </button>
-          <div
-            className={styles.indicator}
-            style={{
-              width: indicatorStyle.width,
-              left: indicatorStyle.left,
-            }}
-          />
-        </div>
-      </div>
-
-      {activeTab === 'approved' && (
-        <>
-          {approved.length === 0 ? (
-            <div className={styles.empty}>
-              <p> هنوز تکلیفی دریافت نکرده‌ای</p>
-              <p className={styles.emptySub}>تکالیف تایید شده در اینجا نمایش داده می‌شوند</p>
-            </div>
-          ) : (
-            <div className={styles.list}>
-              {approved.map(task => (
-                <div key={task.id} className={styles.card}>
-                  <div className={styles.cardHeader}>
-                    <h3>{task.title}</h3>
-                    <span className={styles.approvedLabel}>✓ تایید شده</span>
-                  </div>
-                  {task.description && <p className={styles.description}>{task.description}</p>}
-                  <div className={styles.meta}>
-                    <span> مهلت: {task.ends_at ? new Date(task.ends_at).toLocaleDateString('fa-IR') : 'نامشخص'}</span>
-                  </div>
-                  <div className={styles.actions}>
-                    <PublicationActions content={task} resource="assignments" group={groups.find((item) => item.id === task.group)} onChange={fetchAssignments} />
-                    {canManageAssignment(task, user, groups.find((item) => item.id === task.group)) && <>
-                      <Button size="sm" variant="outline" onClick={() => openModal(task)} disabled={actionLoading === task.id}>ویرایش</Button>
-                      <Button size="sm" variant="danger" onClick={() => handleDelete(task.id)} loading={actionLoading === task.id}>حذف</Button>
-                    </>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      {activeTab === 'pending' && <label className="filters">وضعیت پیشنهاد<select aria-label="وضعیت پیشنهاد" value={selectedStatus} onChange={(e) => changeStatus(e.target.value)}><option value="draft">پیش‌نویس</option><option value="pending">در انتظار تأیید</option><option value="rejected">ردشده</option></select></label>}
-      <Pagination data={pageData} page={page} onChange={(value) => { const next = new URLSearchParams(params); next.set('page', value); setParams(next); }} />
-      {activeTab === 'pending' && (
-        <>
-          {pending.length === 0 ? (
-            <div className={styles.empty}>
-              <p>✅ همه تکالیف تایید شده‌اند</p>
-              <p className={styles.emptySub}>هیچ تکلیف در انتظار تاییدی وجود ندارد</p>
-            </div>
-          ) : (
-            <div className={styles.list}>
-              {pending.map(task => (
-                <div key={task.id} className={styles.card}>
-                  <div className={styles.cardHeader}>
-                    <h3>{task.title}</h3>
-                    <span className={styles.pendingLabel}>در انتظار تایید</span>
-                  </div>
-                  {task.description && <p className={styles.description}>{task.description}</p>}
-                  <div className={styles.meta}>
-                    <span> مهلت: {task.ends_at ? new Date(task.ends_at).toLocaleDateString('fa-IR') : 'نامشخص'}</span>
-                  </div>
-                  <div className={styles.actions}>
-                    <PublicationActions content={task} resource="assignments" group={groups.find((item) => item.id === task.group)} onChange={fetchAssignments} />
-                    {canManageAssignment(task, user, groups.find((item) => item.id === task.group)) && <>
-                      <Button size="sm" variant="outline" onClick={() => openModal(task)} disabled={actionLoading === task.id}>ویرایش</Button>
-                      <Button size="sm" variant="danger" onClick={() => handleDelete(task.id)} loading={actionLoading === task.id}>حذف</Button>
-                    </>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Modal */}
-      {showModal && (
-        <div className={styles.modalOverlay} onClick={closeModal}>
-          <div role="dialog" aria-modal="true" aria-label={editingTask ? 'ویرایش تکلیف' : 'ایجاد تکلیف'} className={styles.modalContent} onClick={(e) => e.stopPropagation()}>
-            <h3>{editingTask ? 'ویرایش تکلیف' : 'ایجاد تکلیف جدید'}</h3>
-
-            <form onSubmit={handleSubmit}>
-              <div className={styles.formGroup}>
-                <label htmlFor="assignment-group">گروه</label>
-                <select id="assignment-group"
-                  value={formData.group}
-                  disabled={Boolean(editingTask)}
-                  onChange={(e) => setFormData({ ...formData, group: e.target.value })}
-                  required
-                >
-                  <option value="">انتخاب گروه</option>
-                  {groups.map((g) => (
-                    <option key={g.id} value={g.id}>{g.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div className={styles.formGroup}>
-                <label htmlFor="assignment-title">عنوان</label>
-                <input
-                  id="assignment-title" type="text"
-                  maxLength={200}
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  required
-                />
-              </div>
-              <div className={styles.formGroup}>
-                <label htmlFor="assignment-description">توضیحات</label>
-                <textarea id="assignment-description"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  rows={3}
-                />
-              </div>
-              <div className={styles.formGroup}>
-                <label htmlFor="assignment-deadline">مهلت (اختیاری)</label>
-                <input
-                  id="assignment-deadline" type="datetime-local"
-                  value={formData.ends_at}
-                  onChange={(e) => setFormData({ ...formData, ends_at: e.target.value })}
-                />
-              </div>
-              <div className={styles.modalActions}>
-                <Button type="button" variant="secondary" onClick={closeModal}>انصراف</Button>
-                <Button type="submit" variant="primary" loading={submitting}>{editingTask ? 'ذخیره' : 'ایجاد'}</Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+  return <section className={styles.container} dir="rtl" aria-labelledby="assignments-heading">
+    <div className={styles.header}>
+      <h2 id="assignments-heading">کارهای کلاس</h2>
+      <Button size="sm" fullWidth={false} disabled={busy || groupsLoading || Boolean(groupsError) || !groups.length} onClick={() => { setNotice(''); setEditor({ task: null }); }}>کار جدید</Button>
     </div>
-  );
+    <p className={styles.hint}>کارها به ترتیب نزدیک‌ترین موعد نمایش داده می‌شوند؛ کارهای بدون موعد در انتها هستند.</p>
+    <fieldset className={styles.controls} disabled={busy}>
+      <legend className={styles.srOnly}>فیلتر کارهای کلاس</legend>
+      <div className={styles.tabs} aria-label="نمای کارها">
+        <button type="button" className={`${styles.tab} ${publication === 'published' ? styles.activeTab : ''}`} aria-pressed={publication === 'published'} onClick={() => changeFilters({ publication_status: 'published' })}>کارهای منتشرشده</button>
+        <button type="button" className={`${styles.tab} ${publication !== 'published' ? styles.activeTab : ''}`} aria-pressed={publication !== 'published'} onClick={() => changeFilters({ publication_status: 'pending' })}>پیشنهادها</button>
+      </div>
+      <div className={styles.filters}>
+        {!fixedGroup && <label>کلاس<select value={groupFilter} disabled={groupsLoading || Boolean(groupsError)} onChange={(event) => changeFilters({ group: event.target.value })}>
+          <option value="">همهٔ کلاس‌ها</option>
+          {groupFilter && !groups.some((group) => String(group.id) === groupFilter) && <option value={groupFilter}>کلاس انتخاب‌شده</option>}
+          {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+        </select></label>}
+        <label>درس<select value={subjectFilter} disabled={subjectsLoading || Boolean(subjectsError)} onChange={(event) => changeFilters({ subject: event.target.value })}>
+          <option value="">همهٔ درس‌ها</option>
+          {subjectFilter && !subjects?.some((subject) => String(subject.id) === subjectFilter) && <option value={subjectFilter}>درس انتخاب‌شده</option>}
+          {(subjects || []).map((subject) => <option key={subject.id} value={subject.id}>{subject.name}{!groupFilter ? ` — ${groups.find((group) => group.id === subject.group)?.name || 'کلاس'}` : ''}{subject.is_archived ? ' (بایگانی)' : ''}</option>)}
+        </select></label>
+        <label>نوع کار<select value={kindFilter} onChange={(event) => changeFilters({ kind: event.target.value })}><option value="">همهٔ انواع</option>{Object.entries(assignmentKinds).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        {publication === 'published' ? <label>وضعیت من<select value={personalFilter} onChange={(event) => changeFilters({ status: event.target.value })}><option value="">همهٔ وضعیت‌ها</option>{Object.entries(personalStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label> : <label>وضعیت انتشار<select value={publication} onChange={(event) => changeFilters({ publication_status: event.target.value })}>{['draft', 'pending', 'rejected'].map((value) => <option key={value} value={value}>{publicationLabel(value)}</option>)}</select></label>}
+        <label>تعداد در صفحه<select value={size} onChange={(event) => changeFilters({ page_size: event.target.value })}>{[...new Set([20, 50, 100, size])].sort((a, b) => a - b).map((value) => <option key={value} value={value}>{value.toLocaleString('fa-IR')}</option>)}</select></label>
+      </div>
+    </fieldset>
+    {publication === 'published' && <p className={styles.hint}>وضعیت انجام فقط برای خود شماست. «انجام‌نشده» کارهای عقب‌افتاده را هم شامل می‌شود.</p>}
+    {(groupsLoading || subjectsLoading) && <p role="status" className={styles.hint}>در حال دریافت گزینه‌های فیلتر…</p>}
+    {(groupsError || subjectsError) && <div role="alert" className={styles.errorBox}>{errorMessage(groupsError || subjectsError)}<Button size="sm" fullWidth={false} disabled={busy} onClick={() => { retryGroups(); retrySubjects(); }}>دریافت دوبارهٔ فیلترها</Button></div>}
+    {notice && <p role="status" className={styles.notice}>{notice}</p>}
+    {actionError && <p role="alert" className={styles.errorBox}>{errorMessage(actionError.failure)} وضعیت قبلی حفظ شده است؛ می‌توانید دوباره تلاش کنید.</p>}
+    {loading ? <Loader /> : error ? <div role="alert" className={styles.errorBox}>
+      {errorMessage(error)}
+      <Button fullWidth={false} disabled={busy} onClick={fetchAssignments}>تلاش دوباره</Button>
+      {page > 1 && <Button fullWidth={false} variant="outline" disabled={busy} onClick={() => changeFilters({})}>رفتن به صفحهٔ اول</Button>}
+    </div> : <>
+      {!rows(pageData).length ? <div className={styles.empty}>
+        <p>{publication === 'published' ? 'کاری با این فیلترها پیدا نشد.' : `پیشنهاد ${publicationLabel(publication)} با این فیلترها وجود ندارد.`}</p>
+        {!groupsLoading && !groupsError && !groups.length && <p>برای ساخت و دریافت کارها ابتدا عضو یک کلاس شوید.</p>}
+      </div> : <div className={styles.list}>
+        {rows(pageData).map((task) => {
+          const group = groups.find((item) => String(item.id) === String(task.group));
+          const subject = subjects?.find((item) => item.id === task.subject);
+          const published = contentStatus(task) === 'published';
+          const manageable = group?.is_member && user && (canModerate(task, group) || canManageAssignment(task, user, group));
+          return <article key={task.id} className={styles.card} aria-labelledby={`assignment-${task.id}-title`}>
+            <div className={styles.cardHeader}><h3 id={`assignment-${task.id}-title`}>{task.title}</h3><span className={styles.kind}>{assignmentKinds[task.kind] || 'تکلیف'}</span></div>
+            {task.description && <p className={styles.description}>{task.description}</p>}
+            <div className={styles.meta}>
+              {group && <span>کلاس: {group.name}</span>}{subject && <span>درس: {subject.name}</span>}
+              <span>موعد: {task.ends_at && !task.due_date && !group ? 'برای نمایش موعد، اطلاعات کلاس را دریافت کنید.' : assignmentDeadline(task, group?.timezone)}</span>
+              {published && personalStatusLabels[task.personal_status] && <strong className={task.personal_status === 'overdue' ? styles.overdue : styles.personalStatus}>وضعیت من: {personalStatusLabels[task.personal_status]}</strong>}
+            </div>
+            <fieldset className={styles.cardControls} disabled={busy}>
+              <legend className={styles.srOnly}>عملیات {task.title}</legend>
+              {published && group?.is_member && personalStatusLabels[task.personal_status] && <Button size="sm" fullWidth={false} variant={task.personal_status === 'done' ? 'outline' : 'primary'}
+                aria-label={`${task.personal_status === 'done' ? 'بازگرداندن به انجام‌نشده' : 'علامت‌گذاری انجام‌شده'}: ${task.title}`}
+                loading={actionLoading?.id === task.id && actionLoading.action === 'progress'} onClick={() => perform(task, 'progress')}>
+                {task.personal_status === 'done' ? 'بازگرداندن به انجام‌نشده' : 'انجام دادم'}
+              </Button>}
+              <PublicationActions content={task} resource="assignments" group={group} onChange={fetchAssignments}
+                onBusyChange={(value) => { actionLock.current = value; setActionLoading(value ? { id: task.id, action: 'publication' } : null); }} onAccessLost={handleAccessLost} />
+              {manageable && <div className={styles.actions}>
+                <Button size="sm" fullWidth={false} variant="outline" onClick={() => setEditor({ task })}>ویرایش</Button>
+                <Button size="sm" fullWidth={false} variant="danger" loading={actionLoading?.id === task.id && actionLoading.action === 'delete'} onClick={() => perform(task, 'delete')}>حذف</Button>
+              </div>}
+            </fieldset>
+          </article>;
+        })}
+      </div>}
+      <Pagination data={pageData} page={page} disabled={busy} onChange={(value) => { const next = new URLSearchParams(params); next.set('page', String(value)); setParams(next); }} />
+    </>}
+    {editor && <AssignmentEditor task={editor.task} groups={groups} initialGroup={groupFilter || (groups.length === 1 ? groups[0].id : '')}
+      onClose={closeEditor} onSaved={saved} onAccessLost={handleAccessLost} />}
+  </section>;
 }

@@ -47,6 +47,7 @@ export default function ResourcesPage() {
 
   useEffect(() => {
     // Start the external API load on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchResources();
     backendApi.groups.list()
       .then((data) => setGroups(rows(data).filter((group) => group.is_member)))

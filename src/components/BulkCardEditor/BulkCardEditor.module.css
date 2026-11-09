@@ -28,7 +28,7 @@
 .helpButton svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .helpButton:hover { background: var(--duo-body); border-color: var(--duo-blue); transform: translateY(-1px); }
 .helpDialog { width: min(560px, calc(100% - 32px)); max-height: min(80vh, 620px); padding: 0; border: 1px solid var(--duo-gray); border-radius: 16px; background: var(--duo-bg); color: var(--duo-text); box-shadow: 0 20px 60px #0004; }
-.helpDialog::backdrop { background: #0008; }
+.helpDialog::backdrop { background: #0008; backdrop-filter: blur(4px); }
 .helpContent { display: grid; gap: 10px; padding: 20px; font-size: .85rem; line-height: 1.9; }
 .helpContent p { margin: 0; }
 .helpHeader { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

@@ -1,37 +1,38 @@
-import { isDeckOwner, rows } from './access.js';
+import { isDeckOwner } from './access.js';
+import { allPages } from './pagination.js';
 
-// Reuse the resource method so pagination never follows an arbitrary API host.
+export const ratings = [
+  { value: 'again', label: 'یادم نبود' },
+  { value: 'hard', label: 'سخت یادم آمد' },
+  { value: 'good', label: 'یادم آمد' },
+  { value: 'easy', label: 'راحت یادم آمد' },
+];
+
+export function readingCards(data) {
+  if (!Array.isArray(data)) throw new Error('دریافت کارت‌های دسته کامل نشد. دوباره تلاش کنید.');
+  return [...data].sort((first, second) => first.position - second.position || first.id - second.id);
+}
+
 export async function practiceCards(api, user, deckCode) {
-  if (!user?.username) throw new Error('برای دریافت کارت‌ها، صفحه را دوباره باز کن.');
-  let query = {};
-  const decks = new Map();
-  const visited = new Set();
-  while (query) {
-    const key = JSON.stringify(query);
-    if (visited.has(key)) throw new Error('دریافت فهرست دسته‌ها کامل نشد. دوباره تلاش کن.');
-    visited.add(key);
-    const page = await api.decks.list(query);
-    for (const deck of rows(page)) {
-      if ((isDeckOwner(deck, user) || deck.is_following) && (!deckCode || String(deck.code) === String(deckCode))) {
-        decks.set(deck.code, deck);
-      }
-    }
-    query = page?.next ? Object.fromEntries(new URL(page.next, 'https://pagination.local/').searchParams) : null;
-  }
+  if (deckCode) return readingCards(await api.decks.reading(deckCode));
+  if (!user?.username) throw new Error('برای دریافت کارت‌ها، صفحه را دوباره باز کنید.');
+  const decks = (await allPages(api.decks.list)).filter((deck) => isDeckOwner(deck, user) || deck.is_following || deck.is_studying);
   const cards = new Map();
-  // Small batches avoid flooding the API for large libraries. Any failure rejects
-  // the entire session rather than silently practicing an incomplete library.
-  const codes = [...decks.keys()];
-  for (let index = 0; index < codes.length; index += 4) {
-    const details = await Promise.all(codes.slice(index, index + 4).map((code) => api.decks.retrieve(code)));
-    for (const deck of details) {
-      if (!Array.isArray(deck.cards)) throw new Error('دریافت کارت‌های دسته کامل نشد. دوباره تلاش کن.');
-      for (const card of deck.cards) cards.set(card.id, card);
-    }
+  for (let index = 0; index < decks.length; index += 4) {
+    const batches = await Promise.all(decks.slice(index, index + 4).map((deck) => api.decks.reading(deck.code)));
+    for (const batch of batches) for (const card of readingCards(batch)) cards.set(card.id, card);
   }
   return [...cards.values()];
 }
 
-export async function recordStudyAnswer(api, mode, cardId, success) {
-  if (mode !== 'practice') await api.study.review(cardId, { success });
+export function dueCards(data) {
+  if (!Array.isArray(data) || data.some((card) => !Number.isInteger(card.card_id) || typeof card.front !== 'string' || !card.turn_id || !Number.isInteger(card.content_version) || !Number.isInteger(card.state_version))) {
+    throw new Error('صف مرور معتبر نیست. دوباره تلاش کنید.');
+  }
+  return data.map(({ card_id, front, deck_code, turn_id, content_version, state_version }) => ({ card_id, front, deck_code, turn_id, content_version, state_version }));
+}
+
+export function reviewPayload(card, rating) {
+  if (!ratings.some((item) => item.value === rating)) throw new Error('ارزیابی معتبر نیست.');
+  return { turn_id: card.turn_id, event_id: crypto.randomUUID(), rating, content_version: card.content_version, state_version: card.state_version };
 }

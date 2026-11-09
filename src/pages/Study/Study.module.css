@@ -38,7 +38,8 @@
 }
 
 .actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin-top: 12px;
   justify-content: center;
@@ -76,6 +77,16 @@
 .wrapper button:focus-visible { outline: 3px solid var(--duo-blue); outline-offset: 4px; }
 .counter { font-size: 0.8rem; }
 .actions button { min-height: 48px; font-size: 0.85rem; }
+.header { gap: .75rem; align-items: flex-start; flex-wrap: wrap; }
+.header > div { flex: 1 1 12rem; min-width: 0; }
+.header a { min-height: 48px; }
+.wrapper { overflow-wrap: anywhere; }
+.actions button { min-width: 0; white-space: normal; }
+.actions kbd { display: block; font: inherit; font-size: .7rem; opacity: .75; margin-top: .25rem; }
+.notice { padding: .75rem; border: 1px solid var(--duo-gray); border-radius: .75rem; line-height: 1.9; background: var(--duo-bg); }
+.completed { display: grid; gap: 1rem; }
+.completed p, .completed h2 { margin: 0; line-height: 1.9; }
 @media (max-width: 400px) {
-  .actions { flex-direction: column; }
+  .actions { grid-template-columns: 1fr; }
 }
+@media (prefers-reduced-motion: reduce) { .fill { transition: none; } }

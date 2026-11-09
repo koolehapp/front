@@ -7,6 +7,6 @@ export default function ReviewPanel({ summary }) {
       <p className={styles.status}>امروز <strong>{summary.due_count.toLocaleString('fa-IR')}</strong> کارت آمادهٔ مرور داری.</p>
       <p className={styles.status}>{summary.review_count.toLocaleString('fa-IR')} مرور · {summary.recall_count.toLocaleString('fa-IR')} یادآوری گزارش‌شده · {summary.new_remaining.toLocaleString('fa-IR')} کارت جدید باقی‌مانده</p>
     </div></div>
-    <div className={styles.actions}><ButtonLink to="/study" variant="primary">مرور امروز</ButtonLink><ButtonLink to="/decks">انتخاب دسته</ButtonLink></div>
+    <div className={styles.actions}><ButtonLink to="/study" variant="primary">مرور امروز</ButtonLink><ButtonLink to="/deck/free">مرور آزاد</ButtonLink></div>
   </section>;
 }

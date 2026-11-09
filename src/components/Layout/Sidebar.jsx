@@ -16,7 +16,7 @@ export default function Sidebar() {
         <NavLink to="/" className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}>🏠 خانه</NavLink>
         <NavLink to="/groups" className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}>👥 گروه‌ها</NavLink>
         <NavLink to="/resources" className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}>📚 منابع</NavLink>
-        <NavLink to="/assignments" className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}>📋 تکالیف</NavLink>
+        <NavLink to="/assignments" className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}>📋 کارهای کلاس</NavLink>
         <NavLink to="/profile" className={({ isActive }) => `${styles.link} ${isActive ? styles.active : ''}`}>👤 پروفایل</NavLink>
         <button onClick={toggleTheme} className={styles.themeBtn}>{theme === 'light' ? '🌙 تم تاریک' : '☀️ تم روشن'}</button>
         <button onClick={handleLogout} className={styles.logoutBtn}>🚪 خروج</button>

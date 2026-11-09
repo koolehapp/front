@@ -1,103 +1,52 @@
-import { useState, useEffect, useCallback, useContext } from 'react';
-import { useParams, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { AuthContext } from '../../contexts/auth-context';
-import { backendApi } from '../../services/backendApi';
+import { useEffect } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useStudy } from '../../hooks/useStudy';
-import { rows } from '../../utils/access';
-import { practiceCards } from '../../utils/studySession';
+import { ratings } from '../../utils/studySession';
 import Flashcard from '../../components/Flashcard/Flashcard';
 import Button from '../../components/Button/Button';
+import ButtonLink from '../../components/Button/ButtonLink';
 import Loader from '../../components/Loader/Loader';
+import Reading from './Reading';
 import styles from './Study.module.css';
 
 export default function Study() {
-    const { code } = useParams();
-    const navigate = useNavigate();
-    const location = useLocation();
-    const [params] = useSearchParams();
-    const { user } = useContext(AuthContext);
-    const mode = params.get('mode') === 'practice' ? 'practice' : 'due';
-    const practice = mode === 'practice';
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-    const [empty, setEmpty] = useState(false);
-    const [retry, setRetry] = useState(0);
-    const prefetchedCards = location.state?.prefetchedCards;
-    const prefetchedDeckCode = location.state?.prefetchedDeckCode ?? null;
-    const prefetchedMode = location.state?.prefetchedMode ?? 'due';
-    const { currentCard, flipped, progress, isFinished, submitting, toggleFlip, submitReview, reset } = useStudy([], mode);
+  const { code } = useParams();
+  const [params] = useSearchParams();
+  return params.get('mode') === 'practice' ? <Reading /> : <ReviewSession key={code || 'all'} code={code} />;
+}
 
-    useEffect(() => {
-        let active = true;
-        const load = async () => {
-            setLoading(true);
-            setError('');
-            setEmpty(false);
-            try {
-                const matches = code ? String(prefetchedDeckCode) === String(code) : prefetchedDeckCode === null;
-                const cards = Array.isArray(prefetchedCards) && prefetchedCards.length && matches && prefetchedMode === mode
-                    ? prefetchedCards
-                    : practice ? await practiceCards(backendApi, user, code)
-                        : rows(await (code ? backendApi.study.dueCardsByDeck(code) : backendApi.study.dueCards()));
-                if (!active) return;
-                reset(cards);
-                setEmpty(cards.length === 0);
-            } catch {
-                if (active) setError('کارت‌ها دریافت نشدند. دوباره تلاش کن.');
-            } finally {
-                if (active) setLoading(false);
-            }
-        };
-        load();
-        return () => { active = false; };
-    }, [code, mode, practice, user, prefetchedCards, prefetchedDeckCode, prefetchedMode, reset, retry]);
+function ReviewSession({ code }) {
+  const { card, phase, failure, notice, answer, reviewed, cards, index, reveal, submitReview, refresh } = useStudy(code);
+  const revealed = phase === 'revealed' || phase === 'submitting';
+  const locked = phase === 'revealing' || phase === 'submitting';
+  const failedReview = failure?.action === 'review';
 
-    const handleKeyDown = useCallback((event) => {
-        if (loading || error || empty || isFinished || submitting || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-        if (event.target.closest?.('button, input, textarea, select, a, [contenteditable="true"]')) return;
-        if (event.code === 'Space') {
-            event.preventDefault();
-            toggleFlip();
-        } else if (flipped && (event.key === 'ArrowRight' || event.key === 'k')) {
-            event.preventDefault();
-            submitReview(true);
-        } else if (flipped && (event.key === 'ArrowLeft' || event.key === 'j')) {
-            event.preventDefault();
-            submitReview(false);
-        }
-    }, [loading, error, empty, isFinished, submitting, flipped, toggleFlip, submitReview]);
+  useEffect(() => {
+    const handleKey = (event) => {
+      if (event.repeat || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target.closest?.('button, input, textarea, select, a, [contenteditable]')) return;
+      if (event.code === 'Space' && phase === 'question') { event.preventDefault(); reveal(); }
+      const rating = ratings[Number(event.key) - 1];
+      if (rating && phase === 'revealed' && !failedReview) { event.preventDefault(); submitReview(rating.value); }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [phase, failedReview, reveal, submitReview]);
 
-    useEffect(() => {
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [handleKeyDown]);
-
-    return (
-        <main className={styles.wrapper} dir="rtl">
-            <header className={styles.header}>
-                <div><h1 className={styles.sessionTitle}>{practice ? 'تمرین آزاد' : 'مرور امروز'}</h1>
-                    <p className={styles.sessionHint}>{practice ? 'پاسخ‌ها برنامهٔ مرور را تغییر نمی‌دهند.' : 'قدم‌به‌قدم، با سرعت خودت مرور کن.'}</p>
-                </div>
-                <button type="button" className={styles.closeBtn} aria-label="بازگشت به دسته‌های من" onClick={() => navigate('/')}>&times;</button>
-            </header>
-            {loading ? <Loader /> : error ? <div className={styles.completed}>
-                <p role="alert">{error}</p><Button onClick={() => setRetry((value) => value + 1)}>تلاش دوباره</Button>
-            </div> : empty || isFinished ? <div className={styles.completed}>
-                <h2 className={styles.completedTitle}>{empty ? (practice ? 'هنوز کارتی برای تمرین نداری' : 'کارتی برای مرور باقی نمانده') : (practice ? 'تمرین تمام شد' : 'مرور این جلسه کامل شد')}</h2>
-                <p className={styles.completedText}>{practice ? (empty ? 'یک دسته بساز یا دسته‌ای را دنبال کن.' : 'برنامهٔ مرور کارت‌ها بدون تغییر باقی ماند.') : 'هر وقت آماده بودی، دوباره برگرد.'}</p>
-                <Button onClick={() => navigate('/')}>بازگشت به دسته‌های من</Button>
-            </div> : <>
-                <p className={styles.counter} role="status">کارت {(currentCard.index + 1).toLocaleString('fa-IR')} از {currentCard.total.toLocaleString('fa-IR')}</p>
-                <div className={styles.progressBar} role="progressbar" aria-label="پیشرفت جلسه" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
-                    <div className={styles.fill} style={{ width: `${progress}%` }} />
-                </div>
-                <Flashcard front={currentCard.front} back={currentCard.back} flipped={flipped} onFlip={toggleFlip} />
-                {flipped && <div className={styles.actions}>
-                    <Button variant="outline" onClick={() => submitReview(false)} disabled={submitting}>نیاز به تمرین دارم</Button>
-                    <Button onClick={() => submitReview(true)} disabled={submitting}>بلد بودم</Button>
-                </div>}
-                {submitting && <p className={styles.sessionHint} role="status">در حال ثبت پاسخ…</p>}
-            </>}
-        </main>
-    );
+  return <main className={styles.wrapper} dir="rtl">
+    <header className={styles.header}><div><h1 className={styles.sessionTitle}>{code ? 'مرور دسته' : 'مرور امروز'}</h1><p className={styles.sessionHint}>ابتدا سؤال را بخوان، سپس پاسخ را ببین و یادآوری خودت را ارزیابی کن.</p></div><ButtonLink to="/" variant="outline" fullWidth={false}>بازگشت</ButtonLink></header>
+    {notice && <p role="status" className={styles.notice}>{notice}</p>}
+    {phase === 'loading' ? <div role="status"><Loader /><p>در حال دریافت صف مرور…</p></div> : phase === 'error' ? <div className={styles.completed}><p role="alert">{failure.message}</p><Button onClick={refresh}>دریافت دوبارهٔ صف</Button></div> : phase === 'empty' ? <div className={styles.completed}>
+      <h2>{reviewed ? 'مرور این جلسه کامل شد' : 'کارتی برای مرور باقی نمانده'}</h2>
+      <p>{reviewed.toLocaleString('fa-IR')} مرور در این جلسه ثبت شد.</p><p>کارت‌های جدید تابع سقف روزانه و دسته‌های فعال هستند.</p><ButtonLink to="/decks">انتخاب دسته</ButtonLink><Button variant="outline" onClick={refresh}>بررسی دوباره</Button>
+    </div> : card && <>
+      <p className={styles.counter} role="status">کارت {(index + 1).toLocaleString('fa-IR')} از {cards.length.toLocaleString('fa-IR')} در این نوبت · {reviewed.toLocaleString('fa-IR')} مرور ثبت‌شده</p>
+      <div className={styles.progressBar} role="progressbar" aria-label="پیشرفت نوبت" aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={index}><div className={styles.fill} style={{ width: `${index / cards.length * 100}%` }} /></div>
+      <Flashcard identity={card.turn_id} front={card.front} back={answer} revealed={revealed} />
+      {!revealed && <Button onClick={reveal} loading={phase === 'revealing'}>نمایش پاسخ</Button>}
+      {revealed && <div className={styles.actions} aria-label="ارزیابی یادآوری">{ratings.map((rating, ratingIndex) => <Button key={rating.value} variant={rating.value === 'good' ? 'primary' : 'outline'} disabled={locked} onClick={() => submitReview(rating.value)}><span>{rating.label}</span><kbd aria-hidden="true">{ratingIndex + 1}</kbd></Button>)}</div>}
+      {locked && <p role="status">{phase === 'submitting' ? 'در حال ثبت ارزیابی…' : 'در حال دریافت پاسخ…'}</p>}
+      {failure && <div className={styles.notice} role="alert"><p>{failure.message}</p>{failedReview && <><p>ارزیابی انتخاب‌شده حفظ شده است؛ تلاش دوباره همان درخواست را تکرار می‌کند.</p><Button onClick={() => submitReview()}>تلاش دوباره برای ثبت</Button></>}</div>}
+      <p className={styles.sessionHint}>Space: نمایش پاسخ · 1 تا 4: ارزیابی پس از دیدن پاسخ</p>
+    </>}
+  </main>;
 }
