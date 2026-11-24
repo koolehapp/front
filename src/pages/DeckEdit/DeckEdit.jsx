@@ -99,7 +99,7 @@ function DeckWorkspace({ initial, section, initialGroup, editing, modal, onClose
   };
   const visibleCards = cards.slice((page - 1) * 20, page * 20);
   return <main className={styles.page} dir="rtl"><div className={cardsOnly ? styles.cardsPanel : styles.modalContent}>
-    <header className={styles.header}><h1 className={styles.title}>{isNew ? 'ساخت دسته' : deck.title}</h1>{modal ? <Button variant="outline" onClick={onClose}>بستن</Button> : <ButtonLink to="/">بازگشت به خانه</ButtonLink>}</header>
+    <header className={styles.header}><h1 className={styles.title}>{isNew ? 'ساخت دسته' : deck.title}</h1>{modal ? <Button variant="outline" size="sm" fullWidth={false} onClick={onClose}>بستن</Button> : <ButtonLink to="/">بازگشت به خانه</ButtonLink>}</header>
     {error && <p role="alert" className={styles.error}>{error}</p>}
     {!isNew && <PublicationActions content={deck} group={group} onChange={setDeck} />}
     {!cardsOnly && editable && editing ? <form className={styles.form} onSubmit={save}><fieldset disabled={Boolean(working)}>

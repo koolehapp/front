@@ -36,7 +36,6 @@ export default function DashboardHome() {
       {error && <p role="alert" className={styles.emptyState}>به‌روزرسانی کامل نشد؛ اطلاعات قبلی نمایش داده می‌شود. <Button size="sm" fullWidth={false} onClick={refresh}>تلاش دوباره</Button></p>}
       <ReviewPanel summary={home} />
       {!home.decks.length ? <p className={styles.emptyState}>هنوز دسته‌ای نداری. دسته بساز یا دسته‌ای را برای مطالعه انتخاب کن.</p> : <div className={styles.deckGrid}>{home.decks.map((deck) => <DeckCard key={deck.code} deck={deck} group={groups.find((item) => item.id === deck.group)} onChange={refresh} />)}</div>}
-      <p><Link to="/decks">همهٔ دسته‌ها</Link></p>
       {groups.length > 0 && <TodaySummary groups={groups} />}
       <section className="summary-box"><h2>کارهای پیش رو</h2>
         {!home.assignments.length ? <p>کار انجام‌نشده‌ای برای نمایش نیست.</p> : home.assignments.map((item) => <p key={item.id}><Link to={`/assignments?group=${item.group}`}>{item.title}</Link> · {assignmentDeadline(item, groups.find((entry) => entry.id === item.group)?.timezone)}</p>)}
