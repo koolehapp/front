@@ -42,7 +42,7 @@ function DeckWorkspace({ initial, section, initialGroup, editing, modal, onClose
   const editable = isNew || canEditContent(deck, user, group);
   const cardsOnly = section === 'cards';
   const detailsOnly = section === 'details';
-  const [form, setForm] = useState({ title: deck?.title || '', description: deck?.description || '', visibility: deck?.visibility || (initialGroup ? 'class' : 'personal'), group: deck?.group || initialGroup || '', subject: deck?.subject || '', category_ids: (deck?.categories || []).map((item) => item.id) });
+  const [form, setForm] = useState({ title: deck?.title || '', description: deck?.description || '', visibility: deck?.visibility || (initialGroup ? 'class' : 'personal'), group: deck?.group || initialGroup || '', subject: deck?.subject || '' });
   const [working, setWorking] = useState('');
   const [error, setError] = useState('');
   const [editingCard, setEditingCard] = useState(null);
@@ -51,9 +51,9 @@ function DeckWorkspace({ initial, section, initialGroup, editing, modal, onClose
   const lock = useRef(false);
   const editor = useRef(null);
   const navigate = useNavigate();
-  const loadOptions = useCallback(() => Promise.all([allPages(backendApi.categories.list), backendApi.groups.list()]), []);
+  const loadOptions = useCallback(() => backendApi.groups.list(), []);
   const { data: options, loading: optionsLoading, error: optionsError, refresh: retryOptions } = useRemote(loadOptions);
-  const [categories, groups] = options || [[], []];
+  const groups = options || [];
   const memberGroups = (Array.isArray(groups) ? groups : groups?.results || []).filter((item) => item.is_member);
   const loadSubjects = useCallback(() => form.group ? allPages(backendApi.subjects.list, { group: form.group }) : Promise.resolve([]), [form.group]);
   const { data: subjects, loading: subjectsLoading, error: subjectsError, refresh: retrySubjects } = useRemote(loadSubjects);
@@ -69,7 +69,7 @@ function DeckWorkspace({ initial, section, initialGroup, editing, modal, onClose
     if (!editable) return;
     if (!form.title.trim()) { setError('عنوان دسته را وارد کنید.'); return; }
     try { await perform('deck', async () => {
-      const payload = { title: form.title.trim(), description: form.description, category_ids: form.category_ids };
+      const payload = { title: form.title.trim(), description: form.description };
       if (isNew) Object.assign(payload, { visibility: form.visibility, group: form.visibility === 'class' ? Number(form.group) : null, subject: form.visibility === 'class' && form.subject ? Number(form.subject) : null });
       else if (String(form.subject || '') !== String(deck.subject || '')) payload.subject = form.subject ? Number(form.subject) : null;
       const value = isNew ? await backendApi.decks.create(payload) : await backendApi.decks.partialUpdate(code, payload);
@@ -111,7 +111,6 @@ function DeckWorkspace({ initial, section, initialGroup, editing, modal, onClose
         <label>درس<select disabled={!form.group || subjectsLoading || Boolean(subjectsError)} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })}><option value="">بدون درس</option>{(subjects || []).filter((item) => !item.is_archived || String(item.id) === String(form.subject)).map((item) => <option key={item.id} value={item.id}>{item.name}{item.is_archived ? ' (بایگانی)' : ''}</option>)}</select></label>
         {subjectsError && <p role="alert">{errorMessage(subjectsError)}<button type="button" onClick={retrySubjects}>تلاش دوباره</button></p>}
       </>}
-      <fieldset className={styles.categories}><legend>برچسب‌های موضوعی</legend>{optionsLoading ? <p role="status">دریافت گزینه‌ها…</p> : optionsError ? <p role="alert">{errorMessage(optionsError)}<button type="button" onClick={retryOptions}>تلاش دوباره</button></p> : categories.map((item) => <label className={styles.check} key={item.id}><input type="checkbox" checked={form.category_ids.includes(item.id)} onChange={(e) => setForm({ ...form, category_ids: e.target.checked ? [...form.category_ids, item.id] : form.category_ids.filter((id) => id !== item.id) })} />{item.name}</label>)}</fieldset>
       <Button type="submit" loading={working === 'deck'} disabled={isNew && form.visibility === 'class' && (optionsLoading || Boolean(optionsError) || !form.group)}>ذخیره و ادامه</Button>
     </fieldset></form> : !cardsOnly && <p className="plain-text">{deck?.description}</p>}
     {!isNew && !detailsOnly && <div className={editable && editing ? styles.cardsWorkspace : undefined}>
