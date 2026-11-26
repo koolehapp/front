@@ -302,7 +302,7 @@ describe('publication and lists', () => {
     backendApi.groups.list.mockResolvedValue([]);
     mount(<DashboardHome />);
     await screen.findByText('۴۲');
-    expect(screen.getByRole('link', { name: 'همهٔ دسته‌ها' }).getAttribute('href')).toBe('/decks');
+    expect(screen.queryByRole('link', { name: 'همهٔ دسته‌ها' })).toBe(null);
     expect(backendApi.decks.list).not.toHaveBeenCalled();
   });
   it('separates follow and study enrollment', async () => {

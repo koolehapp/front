@@ -68,7 +68,7 @@ export default function DashboardHome() {
       <p role="status" className={styles.visuallyHidden}>در حال دریافت اطلاعات خانه…</p>
       <div className={styles.dashboardGrid}>
         <div className={styles.mainColumn}>
-          {['دسته‌های من', 'مرور امروز'].map((title) => <section key={title} aria-busy="true" className={styles.panel}><h2>{title}</h2><Skeleton /></section>)}
+          {['مرور امروز'].map((title) => <section key={title} aria-busy="true" className={styles.panel}><h2>{title}</h2><Skeleton /></section>)}
         </div>
         <aside className={styles.sidebar}>
           <section aria-busy="true" className={styles.panel}><h2>کارهای پیش رو</h2><Skeleton /></section>
@@ -77,11 +77,7 @@ export default function DashboardHome() {
     </> : denied || (error && !home) ? <div className={styles.panel}><RequestError error={error} onRetry={retryAll} /></div> : home && <>
       <div className={styles.dashboardGrid}>
         <div className={styles.mainColumn}>
-          <section aria-labelledby="decks-heading">
-            <header className={styles.deckHeader}>
-              <h2 id="decks-heading">دسته‌های من{home.decks?.length > 0 && ` (${home.decks.length.toLocaleString('fa-IR')})`}</h2>
-              <div className={styles.inlineActions}><ButtonLink to="/decks">همهٔ دسته‌ها</ButtonLink></div>
-            </header>
+          <section aria-label="دسته‌ها">
             {!home.decks?.length ? <div className={styles.emptyState}>
               <p>هنوز دسته‌ای نداری. به یک کلاس بپیوند یا با دکمهٔ + پایین صفحه دستهٔ تازه بساز.</p>
               <div className={styles.inlineActions}><ButtonLink to="/groups">پیوستن به کلاس</ButtonLink><ButtonLink to="/decks?visibility=public">انتخاب از دسته‌ها</ButtonLink></div>
@@ -95,7 +91,7 @@ export default function DashboardHome() {
       </div>
       {showSchedule && <TodayScheduleModal groups={groups} groupsLoading={groupsRemote.loading} groupsError={groupsRemote.error} onRetryGroups={groupsRemote.refresh} onClose={() => setShowSchedule(false)} />}
       <ButtonLink {...create} variant="primary" aria-label="ساخت دسته" title="ساخت دسته" className={styles.createFab} onClick={dismissPointer}><span aria-hidden="true">+</span></ButtonLink>
-      {!pointerSeen && !home.decks?.length && <svg aria-hidden="true" data-testid="onboarding-pointer" className={styles.onboardingPointer} viewBox="0 0 120 114" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+      {!pointerSeen && <svg aria-hidden="true" data-testid="onboarding-pointer" className={styles.onboardingPointer} viewBox="0 0 120 114" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M114 18 C 88 0, 62 7, 51 25 C 39 44, 53 57, 63 50 C 76 41, 60 25, 39 34 C 16 44, 8 76, 18 108" />
         <path d="M6 90 Q 13 102, 18 108 Q 24 101, 28 89" />
       </svg>}
