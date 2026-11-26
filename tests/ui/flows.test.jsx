@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../src/contexts/auth-context';
@@ -12,6 +12,8 @@ import Login from '../../src/pages/Login/Login';
 import DecksPage from '../../src/pages/DecksPage/DecksPage';
 import DeckEdit from '../../src/pages/DeckEdit/DeckEdit';
 import DashboardHome from '../../src/pages/DashboardHome/DashboardHome';
+import Study from '../../src/pages/Study/Study';
+import PageHeader from '../../src/components/Layout/PageHeader';
 import PublicationActions from '../../src/components/PublicationActions/PublicationActions';
 import InviteLinks from '../../src/components/InviteLinks/InviteLinks';
 import GroupMembersModal from '../../src/components/GroupMembersModal/GroupMembersModal';
@@ -25,8 +27,8 @@ vi.mock('../../src/services/backendApi', () => ({ backendApi: {
   groups: { list: vi.fn(), retrieve: vi.fn(), day: vi.fn(), inviteLinks: vi.fn(), createInviteLink: vi.fn(), revokeInviteLink: vi.fn() },
   categories: { list: vi.fn(), decks: vi.fn() }, subjects: { list: vi.fn() },
   flashcards: { list: vi.fn(), create: vi.fn(), bulkAdd: vi.fn(), partialUpdate: vi.fn() },
-  decks: { list: vi.fn(), retrieve: vi.fn(), create: vi.fn(), partialUpdate: vi.fn(), submit: vi.fn(), publish: vi.fn(), reject: vi.fn(), toggleFollow: vi.fn() },
-  study: { enrollment: vi.fn() },
+  decks: { list: vi.fn(), retrieve: vi.fn(), create: vi.fn(), partialUpdate: vi.fn(), submit: vi.fn(), publish: vi.fn(), reject: vi.fn(), toggleFollow: vi.fn(), reading: vi.fn() },
+  study: { enrollment: vi.fn(), dueCards: vi.fn(), dueCardsByDeck: vi.fn() },
 } }));
 const token = 'a'.repeat(43);
 const member = { id: 1, name: 'کلاس اول', current_role: 'member', is_member: true };
@@ -44,6 +46,167 @@ beforeEach(() => {
   backendApi.subjects.list.mockResolvedValue({ count: 0, results: [], next: null });
   backendApi.categories.list.mockResolvedValue({ count: 0, results: [], next: null });
   backendApi.flashcards.list.mockResolvedValue({ count: 0, results: [], next: null });
+});
+
+describe('dashboard acceptance', () => {
+  const home = { due_count: 42, review_count: 8, new_remaining: 7, assignments: [], decks: [] };
+  const publishedDeck = { ...deck, creator: 'another-user', publication_status: 'published' };
+  function openDashboard() {
+    return render(<MemoryRouter><AuthContext.Provider value={{ user: { username: 'student' } }}><Routes>
+      <Route path="/" element={<><PageHeader /><DashboardHome /></>} />
+      <Route path="/study/:code?" element={<Study />} />
+      <Route path="/deck/new" element={<p>مودال ساخت دسته</p>} />
+    </Routes><Location /></AuthContext.Provider></MemoryRouter>);
+  }
+  beforeEach(() => {
+    localStorage.clear();
+    backendApi.home.mockResolvedValue(home);
+    backendApi.groups.list.mockResolvedValue([]);
+  });
+  it('shows the real count, opens review and reloads the summary on return', async () => {
+    backendApi.home.mockResolvedValueOnce(home).mockResolvedValue({ ...home, due_count: 3 });
+    backendApi.study.dueCards.mockResolvedValue([]);
+    openDashboard();
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('خانه');
+    await screen.findByText('۴۲');
+    await userEvent.click(screen.getByRole('link', { name: 'مرور امروز' }));
+    expect(screen.getByTestId('location').textContent).toBe('/study');
+    await screen.findByText('کارتی برای مرور باقی نمانده');
+    await userEvent.click(screen.getByRole('link', { name: 'بازگشت' }));
+    expect((await screen.findByRole('region', { name: 'وقت مرور کارت‌هاست' })).textContent).toContain('امروز ۳ کارت');
+    expect(backendApi.home).toHaveBeenCalledTimes(2);
+  });
+  it('opens practice successfully with no disabled review action at zero due', async () => {
+    backendApi.home.mockResolvedValue({ ...home, due_count: 0, new_remaining: 0 });
+    backendApi.decks.list.mockResolvedValue([{ ...publishedDeck, is_following: true }]);
+    backendApi.decks.reading.mockResolvedValue([{ id: 1, position: 0, front: 'پرسش تمرینی', back: 'پاسخ تمرینی' }]);
+    openDashboard();
+    const hero = await screen.findByRole('region', { name: 'مرور امروز کامل شد' });
+    expect(within(hero).queryByRole('link', { name: 'مرور امروز' })).toBeNull();
+    expect(within(hero).queryByRole('button')).toBeNull();
+    await userEvent.click(within(hero).getByRole('link', { name: 'مرور آزاد' }));
+    expect(screen.getByTestId('location').textContent).toBe('/study?mode=practice');
+    await screen.findByText('پرسش تمرینی');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+  it('shows the empty deck links, the create FAB and the onboarding pointer', async () => {
+    openDashboard();
+    const empty = (await screen.findByText(/هنوز دسته‌ای نداری/)).parentElement;
+    expect(within(empty).getByRole('link', { name: 'پیوستن به کلاس' }).getAttribute('href')).toBe('/groups');
+    expect(within(empty).getByRole('link', { name: 'انتخاب از دسته‌ها' }).getAttribute('href')).toBe('/decks?visibility=public');
+    expect(within(empty).queryByRole('link', { name: 'ساخت دسته' })).toBeNull();
+    const fab = screen.getByRole('link', { name: 'ساخت دسته' });
+    expect(fab.getAttribute('href')).toBe('/deck/new');
+    expect(screen.getByTestId('onboarding-pointer')).toBeTruthy();
+    await userEvent.click(await screen.findByRole('button', { name: 'برنامهٔ امروز' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('هنوز عضو کلاسی نیستی.')).toBeTruthy();
+    expect(within(dialog).getByRole('link', { name: 'پیوستن به کلاس' }).getAttribute('href')).toBe('/groups');
+  });
+  it('dismisses the onboarding pointer for good when the FAB is clicked', async () => {
+    openDashboard();
+    const fab = await screen.findByRole('link', { name: 'ساخت دسته' });
+    expect(screen.getByTestId('onboarding-pointer')).toBeTruthy();
+    await userEvent.click(fab);
+    expect(localStorage.getItem('kooleh:onboarding:create-fab')).toBe('1');
+    expect(screen.queryByTestId('onboarding-pointer')).toBeNull();
+    expect(screen.getByTestId('location').textContent).toBe('/deck/new');
+  });
+  it('hides the onboarding pointer once the user has a deck', async () => {
+    backendApi.home.mockResolvedValue({ ...home, decks: [publishedDeck] });
+    openDashboard();
+    await screen.findByRole('heading', { name: publishedDeck.title });
+    expect(screen.getByRole('link', { name: 'ساخت دسته' })).toBeTruthy();
+    expect(screen.queryByTestId('onboarding-pointer')).toBeNull();
+  });
+  it('hides the onboarding pointer when the key is already set', async () => {
+    localStorage.setItem('kooleh:onboarding:create-fab', '1');
+    openDashboard();
+    await screen.findByText(/هنوز دسته‌ای نداری/);
+    expect(screen.queryByTestId('onboarding-pointer')).toBeNull();
+  });
+  it('isolates groups failure and retries only that section', async () => {
+    backendApi.home.mockResolvedValue({ ...home, decks: [publishedDeck] });
+    backendApi.groups.list.mockRejectedValueOnce(new Error('groups unavailable')).mockResolvedValue([member]);
+    openDashboard();
+    const tasks = await screen.findByRole('region', { name: /کارهای پیش رو/ });
+    const alert = await within(tasks).findByRole('alert');
+    expect(alert.textContent).toContain('دریافت اطلاعات انجام نشد');
+    expect(screen.getByRole('heading', { name: publishedDeck.title })).toBeTruthy();
+    expect(screen.getByText('۴۲')).toBeTruthy();
+    expect(backendApi.groups.day).not.toHaveBeenCalled();
+    await userEvent.click(within(tasks).getByRole('button', { name: 'تلاش دوباره' }));
+    await waitFor(() => expect(within(tasks).queryByRole('alert')).toBeNull());
+    expect(backendApi.groups.list).toHaveBeenCalledTimes(2);
+    expect(backendApi.home).toHaveBeenCalledTimes(1);
+  });
+  it('loads the day schedule only when the modal opens and restores focus on Escape', async () => {
+    backendApi.groups.list.mockResolvedValue([member]);
+    backendApi.groups.day.mockResolvedValue({ date: '2026-11-25', slots: [{ period: 1, subject: null }, { period: 2, subject: 10, subject_name: 'ریاضی' }] });
+    openDashboard();
+    const tasks = await screen.findByRole('region', { name: /کارهای پیش رو/ });
+    expect(backendApi.groups.day).not.toHaveBeenCalled();
+    const opener = within(tasks).getByRole('button', { name: 'برنامهٔ امروز' });
+    await userEvent.click(opener);
+    const dialog = await screen.findByRole('dialog');
+    expect(document.activeElement).toBe(dialog);
+    expect(backendApi.groups.day).toHaveBeenCalledWith(1);
+    await within(dialog).findByText('ریاضی');
+    expect(within(dialog).getByText('کلاس اول')).toBeTruthy();
+    expect(within(dialog).getByText('۴ آذر ۱۴۰۵')).toBeTruthy();
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(1);
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+  it('switches the class inside the modal when more than one group exists', async () => {
+    backendApi.groups.list.mockResolvedValue([member, { id: 2, name: 'کلاس دوم', is_member: true }]);
+    backendApi.groups.day.mockImplementation((id) => Promise.resolve({ date: '2026-11-25', slots: [{ period: 1, subject: id, subject_name: id === 1 ? 'ریاضی' : 'علوم' }] }));
+    openDashboard();
+    await userEvent.click(await screen.findByRole('button', { name: 'برنامهٔ امروز' }));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByText('ریاضی');
+    await userEvent.selectOptions(within(dialog).getByLabelText('کلاس برنامهٔ امروز'), '2');
+    await within(dialog).findByText('علوم');
+    expect(backendApi.groups.day).toHaveBeenCalledWith(2);
+  });
+  it('lists the three closest assignments and uses only server status', async () => {
+    backendApi.home.mockResolvedValue({ ...home, assignments: [
+      { id: 4, group: 1, title: 'موعد چهارم', due_date: '2026-11-29' },
+      { id: 3, group: 1, title: 'بدون وضعیت', due_date: '2026-11-27' },
+      { id: 1, group: 1, title: 'موعد اول', due_date: '2026-11-26', personal_status: 'overdue' },
+      { id: 2, group: 1, title: 'موعد دوم', due_date: '2026-11-26', personal_status: 'done' },
+    ] });
+    openDashboard();
+    const tasks = await screen.findByRole('region', { name: /کارهای پیش رو/ });
+    expect(within(tasks).getByText('عقب‌افتاده').closest('a').getAttribute('href')).toBe('/assignments?group=1');
+    expect(within(tasks).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(tasks).queryByText('موعد چهارم')).toBeNull();
+    expect(within(tasks).queryByText('انجام‌نشده')).toBeNull();
+  });
+  it('supports menu keyboard navigation, excludes unauthorized actions and enrolls before study', async () => {
+    backendApi.home.mockResolvedValue({ ...home, decks: [{ ...publishedDeck, is_studying: true }, { ...publishedDeck, code: 'NEW', title: 'دستهٔ تازه' }] });
+    backendApi.study.enrollment.mockResolvedValue({ is_active: true });
+    backendApi.study.dueCardsByDeck.mockResolvedValue([]);
+    openDashboard();
+    const user = userEvent.setup();
+    const trigger = await screen.findByRole('button', { name: `گزینه‌های ${publishedDeck.title}` });
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'));
+    trigger.focus();
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement.textContent).toBe('دنبال‌کردن');
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['دنبال‌کردن', 'توقف مطالعه']);
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement.textContent).toBe('توقف مطالعه');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+    await user.click(screen.getByRole('button', { name: 'شروع مطالعه' }));
+    await screen.findByRole('heading', { name: 'مرور دسته' });
+    expect(backendApi.study.enrollment).toHaveBeenCalledWith('NEW', true);
+    expect(screen.getByTestId('location').textContent).toBe('/study/NEW');
+  });
 });
 describe('invitation and account flows', () => {
   it('preserves destination through registration and email verification without joining or signing in', async () => {

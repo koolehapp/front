@@ -17,6 +17,7 @@
   transform: translateY(0);
   box-shadow: 0 var(--btn-depth) 0 var(--btn-shadow-color);
   position: relative;
+  transition: var(--button-transition);
 
 }
 

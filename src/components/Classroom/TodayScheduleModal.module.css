@@ -1,0 +1,100 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, .45);
+}
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  width: min(1100px, 100%);
+  max-height: 90dvh;
+  border-radius: 20px;
+  background: var(--duo-bg);
+  color: var(--duo-text);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, .3);
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--duo-gray);
+}
+.header h2 { margin: 0; font-size: 1.2rem; }
+
+.close {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 0;
+  background: none;
+  color: var(--duo-text);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.close:hover { color: var(--duo-red); }
+
+.body {
+  min-height: 0;
+  padding: 16px 20px 24px;
+  overflow-y: auto;
+}
+
+.classBlock { display: grid; gap: 12px; }
+.classHeader { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.classHeader h3 { margin: 0; font-size: 1.05rem; }
+.classHeader p { margin: 0; }
+
+.select { display: grid; gap: .35rem; margin-bottom: 12px; }
+.select select {
+  min-height: 44px;
+  padding: .65rem;
+  border: 1px solid var(--duo-gray-shadow);
+  border-radius: .7rem;
+  background: var(--duo-bg);
+  color: var(--duo-text);
+  font-size: 1rem;
+}
+
+.error {
+  margin-block: 12px;
+  padding-inline-start: 12px;
+  border-inline-start: 4px solid var(--duo-red);
+}
+.error p { margin-block: 0 12px; }
+
+.empty { display: grid; gap: 12px; justify-items: start; }
+.empty p { margin: 0; }
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:is(.modal) :is(a, button, select):focus-visible { outline: 3px solid var(--duo-blue); outline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .overlay { padding: 0; }
+  .modal {
+    width: 100%;
+    max-height: none;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}

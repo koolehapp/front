@@ -87,3 +87,47 @@
 .actions { flex-wrap: wrap; }
 .actions > button { flex: 1 1 7rem; min-width: 0; }
 .description { color: var(--duo-text); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.dashboard { display: flex; flex-direction: column; min-width: 0; margin: 0; transition: none; }
+.dashboardHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.dashboardHeader h3 { overflow-wrap: anywhere; }
+.metadata { margin: 4px 0 12px; }
+.dashboard .description { margin-bottom: 4px; }
+.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.more, .menuTrigger, .menu button {
+  min-height: 44px;
+  padding: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--duo-text);
+  font: inherit;
+  cursor: pointer;
+}
+.more { align-self: flex-start; text-decoration: underline; }
+.menuAnchor { position: relative; flex-shrink: 0; }
+.menuTrigger { display: grid; place-items: center; width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; line-height: 1; border: 1px solid var(--duo-gray); border-radius: 16px; background: var(--duo-body); transition: background-color 0.15s, border-color 0.15s, opacity 0.15s; }
+.menuDots { width: 13px; height: 4px; fill: currentColor; }
+.menuTrigger:hover:not([aria-disabled="true"]) { background: var(--duo-gray); border-color: var(--duo-gray-shadow); }
+.menuTrigger:focus-visible { outline: 2px solid var(--duo-blue); outline-offset: 2px; }
+.menuTrigger[aria-disabled="true"] { cursor: wait; }
+@media (hover: hover) and (pointer: fine) {
+  .dashboard:not(:hover) .menuTrigger:not(:focus-visible) { opacity: 0; }
+}
+.menu {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + 4px);
+  z-index: 2;
+  width: 176px;
+  padding: 4px;
+  border: 1px solid var(--duo-gray);
+  border-radius: 12px;
+  background: var(--duo-bg);
+}
+.menu button { width: 100%; text-align: start; }
+.menu button:hover, .menu button:focus-visible { background: var(--duo-gray); }
+.dashboardActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; }
+.dashboardActions > button { flex: 1 1 112px; }
+.failure { margin-top: 12px; padding-inline-start: 8px; border-inline-start: 4px solid var(--duo-red); }
+.failure p, .feedback { margin-block: 8px; }
