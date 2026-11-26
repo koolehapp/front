@@ -5,7 +5,7 @@
   border-top: 2px solid var(--duo-gray);
   display: flex;
   justify-content: space-around;
-  padding: 10px 16px 20px;
+  padding: 8px 7px 8px;
   z-index: 100;
 }
 .item {
@@ -19,7 +19,7 @@
   font-size: 1.05rem;
   text-decoration: none;
   cursor: pointer;
-  padding: 4px 8px;
+  padding: 8px 8px;
   border-radius: 12px;
 }
 .item span { font-size: 0.7rem; }
