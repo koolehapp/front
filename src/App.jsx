@@ -21,8 +21,10 @@ import Reading from './pages/Study/Reading';
 import ResourcesPage from './pages/ResourcesPage/ResourcesPage';
 
 function App() {
+  const basename = import.meta.env.BASE_URL.replace(/\/+$/, '') || '/';
+
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={basename}>
       <ThemeProvider>
         <AuthProvider>
           <ToastProvider>

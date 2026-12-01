@@ -1,6 +1,14 @@
+const BASE = new URL('./', self.location.href).pathname;
 const CACHE_PREFIX = 'kooleh-pwa-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png'];
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
+const APP_SHELL = [
+  BASE,
+  `${BASE}index.html`,
+  `${BASE}manifest.webmanifest`,
+  `${BASE}icons/icon-192.png`,
+  `${BASE}icons/icon-512.png`,
+  `${BASE}icons/icon-maskable-512.png`,
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
@@ -22,9 +30,9 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then((response) => {
-      if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', response.clone()));
+      if (response.ok) caches.open(CACHE_NAME).then((cache) => cache.put(`${BASE}index.html`, response.clone()));
       return response;
-    }).catch(async () => (await caches.match('/index.html')) || (await caches.match('/'))));
+    }).catch(async () => (await caches.match(`${BASE}index.html`)) || (await caches.match(BASE))));
     return;
   }
 
